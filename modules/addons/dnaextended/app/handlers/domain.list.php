@@ -44,22 +44,31 @@ foreach ($domains as $k => $v) {
         'equal_expirydate' => true,
     ];
 
+    // A row can point to a client or domain that was deleted from WHMCS
+    // later; first() then returns null. Treat that as "not assigned" so the
+    // list keeps rendering instead of breaking on the null.
+    $user = null;
     if($v->user_id>0) {
         $user = Capsule::table('tblclients')
                        ->select('firstname', 'lastname','companyname','id')
                        ->where('id', $v->user_id)
                        ->first();
+    }
+    if($user) {
         $domains[$k]->user_info = $user;
     }else{
         $domains[$k]->user_info = [];
         $_statuses['assigned_to_user'] = false;
     }
 
+    $domain = null;
     if($v->domain_id>0) {
         $domain = Capsule::table('tbldomains')
                          ->select('id','domain','registrar','expirydate')
                          ->where('id', $v->domain_id)
                          ->first();
+    }
+    if($domain) {
         $domains[$k]->domain_info = $domain;
 
         if($domain->registrar != 'domainnameapi'){
