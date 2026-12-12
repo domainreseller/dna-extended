@@ -9,6 +9,18 @@ let domainstable;
 let post_parameters=[];
 let processing_domains  = [];
 
+// Client names, domain names and API messages are stored data: a client can
+// set their own name in the client area. Escape them before building HTML so
+// they are shown as text and never run as markup in the admin area.
+function escHtml(value) {
+  if (value === null || value === undefined) {
+    return '';
+  }
+  return String(value).replace(/[&<>"']/g, function (c) {
+    return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+  });
+}
+
 // The registry API no longer offers approve/reject outgoing or cancel incoming
 // transfer, so those buttons stay visible but are disabled with an explanation.
 const RETIRED_TRANSFER_HINT = 'This action is no longer supported by the API';
@@ -61,7 +73,7 @@ $(document).on('event.domains', function() {
         _active_type = 'true';
       }
 
-      let _check = '<input type="checkbox" class="checkboxes cb-quick-action" name="domainids[]" value="' + data.id + '" data-active="'+_active_type+'" data-domain="'+data.domain+'" data-status="'+data.status+'" data-dna="'+data.statuses.assigned_to_domainnameapi+'" data-expiry="'+data.statuses.equal_expirydate+'" data-user="'+data.statuses.assigned_to_user+'" data-assigned="'+data.statuses.assigned_to_domain+'"/>';
+      let _check = '<input type="checkbox" class="checkboxes cb-quick-action" name="domainids[]" value="' + data.id + '" data-active="'+_active_type+'" data-domain="'+escHtml(data.domain)+'" data-status="'+escHtml(data.status)+'" data-dna="'+data.statuses.assigned_to_domainnameapi+'" data-expiry="'+data.statuses.equal_expirydate+'" data-user="'+data.statuses.assigned_to_user+'" data-assigned="'+data.statuses.assigned_to_domain+'"/>';
       $('td', row).eq(0).html(_check);
 
       let _statuscode = '';
@@ -86,16 +98,16 @@ $(document).on('event.domains', function() {
           break;
       }
 
-      let _status = '<span class="label label-'+_statuscode+'">'+data.status+'</span>';
+      let _status = '<span class="label label-'+_statuscode+'">'+escHtml(data.status)+'</span>';
       $('td', row).eq(2).html(_status);
 
       let _userinfo ='';
       if(data.user_info && data.user_info.id){
-        _userinfo = '<a href="clientssummary.php?userid='+data.user_info.id+'" target="_blank">#'+data.user_info.id+' '+data.user_info.firstname+' '+data.user_info.lastname+'</a>';
+        _userinfo = '<a href="clientssummary.php?userid='+data.user_info.id+'" target="_blank">#'+data.user_info.id+' '+escHtml(data.user_info.firstname)+' '+escHtml(data.user_info.lastname)+'</a>';
       }
 
       if(data.domain_info && data.domain_info.id){
-        _userinfo += '<br><a href="clientsdomains.php?id='+data.domain_info.id+'" target="_blank">'+data.domain_info.domain+'</a>';
+        _userinfo += '<br><a href="clientsdomains.php?id='+data.domain_info.id+'" target="_blank">'+escHtml(data.domain_info.domain)+'</a>';
       }
 
       if(data.statuses.assigned_to_domain==false){
@@ -197,7 +209,7 @@ $(document).on('event.domains', function() {
         _buttontext += '<a href="javascript:void(0)" ' +
             'id="' + v.id + '-' +data.id + '" ' +
             'data-id="' + data.id + '" ' +
-            'data-domain="' + data.domain + '" ' +
+            'data-domain="' + escHtml(data.domain) + '" ' +
             'class="btn btn-sm ' + v.classes + ' ' + v.id + (v.retired ? ' btn-retired' : '') + '" ' +
             'title="' + (v.retired ? v.text + ' - ' + RETIRED_TRANSFER_HINT : v.text) + '"' +
             (v.retired ? ' aria-disabled="true" style="' + RETIRED_TRANSFER_STYLE + '"' : '') +
@@ -594,11 +606,11 @@ $(document).on("click",'#importdomains', function(){
       $('#alert-loading').remove();
 
       if (data.status == 'success') {
-        message_display(data.message, 'success');
+        message_display(escHtml(data.message), 'success');
         domainstable.ajax.reload();
       }
       else {
-        message_display(data.message, 'danger');
+        message_display(escHtml(data.message), 'danger');
       }
     }
   });
@@ -799,7 +811,7 @@ formHtml += '<div class="table-container setcstblcontainer"> <table class="table
 
 
    $.each(processing_domains, function(k, v) {
-    $('#setcontactdomaintable tbody').append('<tr><td>' + v.domain + '</td><td  class="setcontactresult setcontactresult-'+v.domainid+'"></td></tr>');
+    $('#setcontactdomaintable tbody').append('<tr><td>' + escHtml(v.domain) + '</td><td  class="setcontactresult setcontactresult-'+v.domainid+'"></td></tr>');
   });
 
 
@@ -868,7 +880,7 @@ function import_modal_display(){
   $('#generalmodal .modal-body').html('<div class="row"><form id="importform" class="col-md-12"><div class="portlet light bordered"><div class="portlet-body"><div class="table-container"><table class="table table-striped table-bordered table-hover" id="importtable"><thead><tr><th>'+window._lang.domain+'</th><th>'+window._lang.domain+'</th></tr></thead><tbody></tbody></table></div></div></div></form></div>');
 
   $.each(processing_domains, function(k, v) {
-    $('#importtable tbody').append('<tr><td>'+v.domain+'</td><td><select id="ajax-select'+v.domainid+'" name="importuser['+v.domainid+']" class="selectpicker2 with-ajax" data-live-search="true"></select></td></tr>')
+    $('#importtable tbody').append('<tr><td>'+escHtml(v.domain)+'</td><td><select id="ajax-select'+v.domainid+'" name="importuser['+v.domainid+']" class="selectpicker2 with-ajax" data-live-search="true"></select></td></tr>')
   });
 
   $(".selectpicker2").selectpicker().filter(".with-ajax").ajaxSelectPicker({
@@ -920,7 +932,7 @@ function sync_modal_display(){
   $('#generalmodal .modal-body').html('<div class="row"><form id="syncform" class="col-md-12"><div class="alert alert-info">'+window._lang.syncinfo+'</div><div class="portlet light bordered"><div class="portlet-body"><div class="table-container"><table class="table table-striped table-bordered table-hover" id="importtable"><thead><tr><th>'+window._lang.domain+'</th><th>'+window._lang.domain+'</th></tr></thead><tbody></tbody></table></div></div><br></div></form></div>');
 
   $.each(processing_domains, function(k, v) {
-    $('#importtable tbody').append('<tr><td>'+v.domain+'</td><td class="syncing syncid-'+v.domainid+'"> </td></tr>')
+    $('#importtable tbody').append('<tr><td>'+escHtml(v.domain)+'</td><td class="syncing syncid-'+v.domainid+'"> </td></tr>')
   });
 
 
@@ -939,7 +951,7 @@ function setns_modal_display(){
   });
 
   $.each(processing_domains, function(k, v) {
-    $('#setnsdomaintable tbody').append('<tr><td>'+v.domain+'</td><td  class="setnsresult setnsresult-'+v.domainid+'"></td></tr>')
+    $('#setnsdomaintable tbody').append('<tr><td>'+escHtml(v.domain)+'</td><td  class="setnsresult setnsresult-'+v.domainid+'"></td></tr>')
   });
 
 
@@ -961,7 +973,7 @@ function setlock_modal_display(){
 
 
   $.each(processing_domains, function(k, v) {
-    $('#setlockdomaintable tbody').append('<tr><td>'+v.domain+'</td><td  class="setlockresult setlockresult-'+v.domainid+'"></td></tr>')
+    $('#setlockdomaintable tbody').append('<tr><td>'+escHtml(v.domain)+'</td><td  class="setlockresult setlockresult-'+v.domainid+'"></td></tr>')
   });
 
 
@@ -977,7 +989,7 @@ function cancelinctransfer_modal_display(){
   $('#generalmodal .modal-body').html('<div class="row"> <form id="setlockform" class="col-md-12"> <div class="portlet light bordered"> <div class="portlet-body"> <div class="col-md-8"> <br><br>'+window._lang.cancel_warning+' </div>  <div class="col-md-4"> <div class="table-container"> <table class="table table-striped table-bordered table-hover" id="setlockdomaintable"> <thead> <tr> <th>'+window._lang.domains+'</th><th></th> </tr> </thead> <tbody></tbody> </table> </div> </div> <div class="clearfix"></div> </div> </div> </form></div>');
 
   $.each(processing_domains, function(k, v) {
-    $('#setlockdomaintable tbody').append('<tr><td>'+v.domain+'</td><td  class="transfergeneral transfergeneral-'+v.domainid+'"></td></tr>')
+    $('#setlockdomaintable tbody').append('<tr><td>'+escHtml(v.domain)+'</td><td  class="transfergeneral transfergeneral-'+v.domainid+'"></td></tr>')
   });
 
 
@@ -993,7 +1005,7 @@ function rejectouttransfer_modal_display(){
   $('#generalmodal .modal-body').html('<div class="row"> <form id="setlockform" class="col-md-12"> <div class="portlet light bordered"> <div class="portlet-body"> <div class="col-md-8"> <br><br>'+window._lang.reject_warning+'</div>  <div class="col-md-4"> <div class="table-container"> <table class="table table-striped table-bordered table-hover" id="setlockdomaintable"> <thead> <tr> <th>'+window._lang.domains+'</th><th></th> </tr> </thead> <tbody></tbody> </table> </div> </div> <div class="clearfix"></div> </div> </div> </form></div>');
 
   $.each(processing_domains, function(k, v) {
-    $('#setlockdomaintable tbody').append('<tr><td>'+v.domain+'</td><td  class="transfergeneral transfergeneral-'+v.domainid+'"></td></tr>')
+    $('#setlockdomaintable tbody').append('<tr><td>'+escHtml(v.domain)+'</td><td  class="transfergeneral transfergeneral-'+v.domainid+'"></td></tr>')
   });
 
 
@@ -1009,7 +1021,7 @@ function approveouttransfer_modal_display(){
   $('#generalmodal .modal-body').html('<div class="row"> <form id="setlockform" class="col-md-12"> <div class="portlet light bordered"> <div class="portlet-body"> <div class="col-md-8"> <br><br>'+window._lang.approve_warning+' </div>  <div class="col-md-4"> <div class="table-container"> <table class="table table-striped table-bordered table-hover" id="setlockdomaintable"> <thead> <tr> <th>'+window._lang.domains+'</th><th></th> </tr> </thead> <tbody></tbody> </table> </div> </div> <div class="clearfix"></div> </div> </div> </form></div>');
 
   $.each(processing_domains, function(k, v) {
-    $('#setlockdomaintable tbody').append('<tr><td>'+v.domain+'</td><td  class="transfergeneral transfergeneral-'+v.domainid+'"></td></tr>')
+    $('#setlockdomaintable tbody').append('<tr><td>'+escHtml(v.domain)+'</td><td  class="transfergeneral transfergeneral-'+v.domainid+'"></td></tr>')
   });
 
 
@@ -1034,7 +1046,7 @@ function asyncSyncXHR(index) {
       if (data.result == 'success') {
         $('.syncid-' + domain.domainid).html('<fa class="fa fa-check text-success"></fa>');
       } else {
-        $('.syncid-' + domain.domainid).html('<fa class="fa fa-times text-danger"></fa> ' + data.message);
+        $('.syncid-' + domain.domainid).html('<fa class="fa fa-times text-danger"></fa> ' + escHtml(data.message));
       }
       asyncSyncXHR(index + 1);
     },
@@ -1061,7 +1073,7 @@ function asyncContactXHR(index) {
       if (data.result == 'success') {
         $('.setcontactresult-' + domain.domainid).html('<fa class="fa fa-check text-success"></fa>');
       } else {
-        $('.setcontactresult-' + domain.domainid).html('<fa class="fa fa-times text-danger"></fa> ' + data.message);
+        $('.setcontactresult-' + domain.domainid).html('<fa class="fa fa-times text-danger"></fa> ' + escHtml(data.message));
       }
       asyncContactXHR(index + 1);
     },
@@ -1088,7 +1100,7 @@ function asyncNSXHR(index) {
       if (data.result == 'success') {
         $('.setnsresult-' + domain.domainid).html('<fa class="fa fa-check text-success"></fa>');
       } else {
-        $('.setnsresult-' + domain.domainid).html('<fa class="fa fa-times text-danger"></fa> ' + data.message);
+        $('.setnsresult-' + domain.domainid).html('<fa class="fa fa-times text-danger"></fa> ' + escHtml(data.message));
       }
       asyncNSXHR(index + 1);
     },
@@ -1115,7 +1127,7 @@ function asyncLockXHR(index) {
       if (data.result == 'success') {
         $('.setlockresult-' + domain.domainid).html('<fa class="fa fa-check text-success"></fa>');
       } else {
-        $('.setlockresult-' + domain.domainid).html('<fa class="fa fa-times text-danger"></fa> ' + data.message);
+        $('.setlockresult-' + domain.domainid).html('<fa class="fa fa-times text-danger"></fa> ' + escHtml(data.message));
       }
       asyncLockXHR(index + 1);
     },
@@ -1142,7 +1154,7 @@ function asyncTransferXHR(index,action) {
       if (data.result == 'success') {
         $('.transfergeneral-' + domain.domainid).html('<fa class="fa fa-check text-success"></fa>');
       } else {
-        $('.transfergeneral-' + domain.domainid).html('<fa class="fa fa-times text-danger"></fa> ' + data.message);
+        $('.transfergeneral-' + domain.domainid).html('<fa class="fa fa-times text-danger"></fa> ' + escHtml(data.message));
       }
       asyncLockXHR(index + 1,action);
     },
