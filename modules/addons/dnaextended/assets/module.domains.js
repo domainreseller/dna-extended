@@ -90,11 +90,11 @@ $(document).on('event.domains', function() {
       $('td', row).eq(2).html(_status);
 
       let _userinfo ='';
-      if(data.user_info.id){
+      if(data.user_info && data.user_info.id){
         _userinfo = '<a href="clientssummary.php?userid='+data.user_info.id+'" target="_blank">#'+data.user_info.id+' '+data.user_info.firstname+' '+data.user_info.lastname+'</a>';
       }
 
-      if(data.domain_info.id){
+      if(data.domain_info && data.domain_info.id){
         _userinfo += '<br><a href="clientsdomains.php?id='+data.domain_info.id+'" target="_blank">'+data.domain_info.domain+'</a>';
       }
 
