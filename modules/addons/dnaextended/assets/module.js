@@ -8,7 +8,7 @@ const modulename = $('#module-name').val();
 const loadinghtml = `<div style="width: 100%; text-align: center; margin-top: 70px;">
     <span class="module-loader" style="line-height: 100px;">${window._lang.loading}</span>
 </div>`;
-const modules = ['domains', 'settings'];
+const modules = ['domains', 'settings', 'migration'];
 const dt_var = {
     dom: '<\'row\'<\'col-sm-6 actionbuttons\'><\'col-sm-6 actionbuttons2\'f>><\'row\'<\'col-sm-12\'r><\'col-sm-12\'t>><\'row\'<\'col-sm-4\'l><\'col-sm-4\'i><\'col-sm-4\'p>>',
     processing: true,

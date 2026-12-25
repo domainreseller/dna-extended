@@ -33,6 +33,9 @@
                     <a href="#" class="moduleurl" data-target="domains">{$_lang.nav_domains}</a>
                 </li>
                 <li>
+                    <a href="#" class="moduleurl" data-target="migration">{$_lang.nav_migration}</a>
+                </li>
+                <li>
                     <a href="#" class="moduleurl" data-target="settings">{$_lang.nav_settings}</a>
                 </li>
             </ul>
@@ -73,6 +76,8 @@
 <script>
   var vvv = '{$version}';
   window._lang = {
+    mig_confirm_live : '{$_lang.mig_confirm_live|escape:'javascript'}',
+    something_went_wrong : '{$_lang.something_went_wrong|escape:'javascript'}',
     warning_assigned_to_domain : '{$_lang.warning_assigned_to_domain}',
     warning_assigned_to_domainnameapi : '{$_lang.warning_assigned_to_domainnameapi}',
     warning_equal_expirydate : '{$_lang.warning_equal_expirydate}',
