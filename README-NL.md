@@ -34,7 +34,7 @@ Vereisten
 ---------
 
 * WHMCS 7.0 of hoger
-* PHP 7.2 of hoger (met actieve Curl-extensie)
+* PHP 5.6 of hoger (met actieve Curl-extensie)
 * Geactiveerde en geconfigureerde domainnameapi-registrarmodule
 
 Installatie

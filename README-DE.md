@@ -34,7 +34,7 @@ Anforderungen
 -------------
 
 * WHMCS 7.0 oder höher
-* PHP 7.2 oder höher (Aktivierte Curl-Erweiterung erforderlich)
+* PHP 5.6 oder höher (Aktivierte Curl-Erweiterung erforderlich)
 * Aktiviertes und konfiguriertes domainnameapi Registrar-Modul.
 
 Installation

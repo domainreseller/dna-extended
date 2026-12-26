@@ -34,7 +34,7 @@ Gereksinimler
 -------------
 
 * WHMCS 7.0 veya üzeri
-* PHP 7.2 veya üzeri (Curl eklentisi etkin olmalıdır)
+* PHP 5.6 veya üzeri (Curl eklentisi etkin olmalıdır)
 * Aktifleştirilmiş ve konfigure edilmiş domainnameapi Registrar modülü.
 
 Kurulum

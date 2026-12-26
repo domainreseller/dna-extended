@@ -32,7 +32,7 @@ Requirements
 ------------
 
 * WHMCS 7.0 or above
-* PHP 7.2 or above (with enabled Curl extension)
+* PHP 5.6 or above (with enabled Curl extension)
 * Activated and configured `domainnameapi` Registrar module.
 
 Installation

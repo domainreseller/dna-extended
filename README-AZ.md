@@ -33,7 +33,7 @@ Tələblər
 ---------
 
 * WHMCS 7.0 və ya yüksək versiya
-* PHP 7.2 və ya yüksək (Aktiv olunmuş Curl tətbiqi olmalıdır)
+* PHP 5.6 və ya yüksək (Aktiv olunmuş Curl tətbiqi olmalıdır)
 * Aktivləşdirilmiş və tənzimlənmiş domainnameapi Registrar modulu.
 
 Quraşdırma

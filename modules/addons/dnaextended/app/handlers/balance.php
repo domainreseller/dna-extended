@@ -12,7 +12,8 @@ use \DomainNameApi\DomainNameAPI_PHPLibrary as DNA;
 
 
 $a = new DNA($dnasettings['API_UserName'], $dnasettings['API_Password']);
-if (method_exists($a, 'setClientInfo')) { $a->setClientInfo('dnaextended', function_exists('dnaextended_config') ? (string) (dnaextended_config()['version'] ?? '') : ''); }
+$dnaConfig = function_exists('dnaextended_config') ? dnaextended_config() : [];
+if (method_exists($a, 'setClientInfo')) { $a->setClientInfo('dnaextended', isset($dnaConfig['version']) ? (string) $dnaConfig['version'] : ''); }
 
 $reseller_details = $a->GetResellerDetails();
 

@@ -81,7 +81,8 @@ class module {
 
 
         $a = new DNA($settings['API_UserName'], $settings['API_Password']);
-        if (method_exists($a, 'setClientInfo')) { $a->setClientInfo('dnaextended', function_exists('dnaextended_config') ? (string) (dnaextended_config()['version'] ?? '') : ''); }
+        $dnaConfig = function_exists('dnaextended_config') ? dnaextended_config() : [];
+        if (method_exists($a, 'setClientInfo')) { $a->setClientInfo('dnaextended', isset($dnaConfig['version']) ? (string) $dnaConfig['version'] : ''); }
 
         $query = [
             'OrderColumn'    => 'Id',

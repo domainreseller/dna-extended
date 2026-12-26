@@ -32,7 +32,7 @@ Exigences
 ---------
 
 * WHMCS 7.0 ou supérieur
-* PHP 7.2 ou supérieur (Extension Curl activée)
+* PHP 5.6 ou supérieur (Extension Curl activée)
 * Module d'enregistrement domainnameapi activé et configuré
 
 Installation

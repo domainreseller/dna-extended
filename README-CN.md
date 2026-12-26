@@ -32,7 +32,7 @@ Domainnameapi.com WHMCS 插件模块
 ----
 
 * WHMCS 7.0 或更高版本
-* PHP 7.2 或更高版本（需要启用 Curl 扩展）
+* PHP 5.6 或更高版本（需要启用 Curl 扩展）
 * 已激活并配置 domainnameapi 注册商模块
 
 安装
