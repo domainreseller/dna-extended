@@ -21,6 +21,12 @@ if ($action !== '') {
     if ($action === 'renew') {
         $ok = $migration->renewInstead($_POST['id'] ?? 0);
     }
+    if ($action === 'retry') {
+        $ok = $migration->retry($_POST['id'] ?? 0);
+    }
+    if ($action === 'close') {
+        $ok = $migration->close($_POST['id'] ?? 0);
+    }
     $controlleroutput['status'] = $ok ? 'success' : 'error';
 } else {
     $controlleroutput['migration'] = $migration->settings();
@@ -30,5 +36,7 @@ if ($action !== '') {
     // The transfer code never leaves the server.
     $controlleroutput['rows'] = Capsule::table(\DNA_Extended\migration::TABLE)
         ->select('id', 'domain_id', 'domain', 'old_registrar', 'old_expiry', 'status', 'message', 'updated_at')
-        ->orderBy('id', 'desc')->limit(200)->get();
+        
+        // Domains that wait for a decision come first.
+        ->orderByRaw("CASE WHEN status IN ('problem', 'needs_code') THEN 0 ELSE 1 END")->orderBy('updated_at', 'desc')->limit(200)->get();
 }

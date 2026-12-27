@@ -27,6 +27,9 @@ $(document).on('click', '#savemigration', function () {
 
 $(document).on('click', '.mig-action', function () {
   const id = $(this).attr('data-id');
+  if ($(this).attr('data-action') === 'close' && !confirm(window._lang.mig_confirm_close)) {
+    return;
+  }
   migrationRequest({
     migrationaction: $(this).attr('data-action'),
     id             : id,
