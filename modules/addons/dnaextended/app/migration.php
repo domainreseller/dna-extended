@@ -11,8 +11,8 @@ use Illuminate\Database\Capsule\Manager as Capsule;
  * renewal is taken care of; it runs while a payment is being processed, so it
  * must be quick. The cron then turns off lock and ID protection at the old
  * registrar, gets the transfer code and starts the transfer. When any of that
- * does not work out, the domain is renewed at its old registrar as usual: the
- * customer has paid, so the domain has to be extended one way or the other.
+ * does not work out, the domain waits for the decision of an admin and is tried
+ * again every day. It is never renewed at its old registrar on its own.
  *
  * Do not load app/module.php or app/app.php from here. They bring the addon's
  * own copy of the API library, and the registrar module loads a second copy of
@@ -25,14 +25,19 @@ class migration
     // queued       waiting for the cron: unlock, get the code, start the transfer
     // needs_code   the old registrar did not return a code, an admin has to enter it
     // transferring the transfer runs at Domain Name API
-    // renewing     being renewed at the old registrar instead
-    const OPEN = ['queued', 'needs_code', 'transferring', 'renewing'];
+    // problem      not moved, an admin has to decide
+    // renewing     an admin chose to renew it at the old registrar
+    const OPEN = ['queued', 'needs_code', 'transferring', 'problem', 'renewing'];
 
-    // Days before expiry at which a transfer that has not started is given up.
-    const LAST_START_DAYS = 5;
-    const MAX_ATTEMPTS    = 8;
-    const CODE_WAIT_DAYS  = 3;
-    const TRANSFER_DAYS   = 14;
+    // An admin can decide about these; a running transfer or renewal is left alone.
+    const DECIDABLE = ['queued', 'needs_code', 'problem'];
+
+    const DEFAULT_DAYS  = 15;
+    const MAX_ATTEMPTS  = 8;
+    const TRANSFER_DAYS = 8;
+    // An undecided domain is reported every day from this many days before expiry.
+    const REMIND_DAYS   = 5;
+    const DAY           = 1440;
 
     /** @var array|null */
     private $settings = null;
@@ -40,6 +45,11 @@ class migration
     public static function install()
     {
         if (Capsule::schema()->hasTable(self::TABLE)) {
+            if (!Capsule::schema()->hasColumn(self::TABLE, 'auto_retry')) {
+                Capsule::schema()->table(self::TABLE, function ($table) {
+                    $table->tinyInteger('auto_retry')->default(1);
+                });
+            }
             return;
         }
         Capsule::schema()->create(self::TABLE, function ($table) {
@@ -55,6 +65,7 @@ class migration
             $table->integer('attempts')->default(0);
             $table->tinyInteger('renew_called')->default(0);
             $table->tinyInteger('alerted')->default(0);
+            $table->tinyInteger('auto_retry')->default(1);
             $table->dateTime('next_try')->nullable();
             $table->dateTime('claimed_until')->nullable();
             $table->dateTime('transfer_started')->nullable();
@@ -76,7 +87,7 @@ class migration
             $mode = $raw['DNAmigrationMode'] ?? 'off';
             $this->settings = [
                 'mode'        => in_array($mode, ['off', 'test', 'live'], true) ? $mode : 'off',
-                'days'        => max(self::LAST_START_DAYS + 5, (int) ($raw['DNAmigrationDays'] ?? 15)),
+                'days'        => self::days($raw['DNAmigrationDays'] ?? ''),
                 'registrars'  => self::csv($raw['DNAmigrationRegistrars'] ?? ''),
                 'tlds'        => self::csv($raw['DNAmigrationTlds'] ?? 'com,net,org,info,biz'),
                 'nameservers' => self::csv($raw['DNAmigrationNameservers'] ?? ''),
@@ -89,7 +100,7 @@ class migration
     {
         $values = [
             'DNAmigrationMode'        => in_array($input['mode'] ?? '', ['test', 'live'], true) ? $input['mode'] : 'off',
-            'DNAmigrationDays'        => (string) max(self::LAST_START_DAYS + 5, (int) ($input['days'] ?? 15)),
+            'DNAmigrationDays'        => (string) self::days($input['days'] ?? ''),
             'DNAmigrationRegistrars'  => implode(',', self::csv($input['registrars'] ?? '')),
             'DNAmigrationTlds'        => implode(',', self::csv($input['tlds'] ?? '')),
             'DNAmigrationNameservers' => implode(',', self::csv($input['nameservers'] ?? '')),
@@ -101,6 +112,12 @@ class migration
             );
         }
         $this->settings = null;
+    }
+
+    /** 0 is a valid choice, an empty field is not. */
+    private static function days($value)
+    {
+        return is_numeric($value) ? max(0, (int) $value) : self::DEFAULT_DAYS;
     }
 
     public static function csv($text)
@@ -118,24 +135,27 @@ class migration
      */
     public function onRenew(array $params)
     {
-        if ($this->settings()['mode'] === 'off') {
-            return null;
-        }
-
         $domain = Capsule::table('tbldomains')->where('id', (int) ($params['domainid'] ?? 0))->first();
         if (!$domain) {
             return null;
         }
 
-        self::install();
-
-        $open = Capsule::table(self::TABLE)->where('domain_id', $domain->id)->whereIn('status', self::OPEN)->first();
+        // Checked even when the feature is off: a domain in the queue has been paid for.
+        $open = Capsule::schema()->hasTable(self::TABLE)
+            ? Capsule::table(self::TABLE)->where('domain_id', $domain->id)->whereIn('status', self::OPEN)->first()
+            : null;
         if ($open) {
-            // Our own fallback renewal comes through this hook as well.
+            // The renewal chosen by an admin comes through this hook as well.
             return $open->status === 'renewing'
                 ? null
-                : ['abortWithError' => 'The domain is being moved to Domain Name API. Renew it after the transfer.'];
+                : ['abortWithError' => 'The domain is being moved to Domain Name API. See DNA Extended > Domain Move.'];
         }
+
+        if ($this->settings()['mode'] === 'off') {
+            return null;
+        }
+
+        self::install();
 
         $reason = $this->ineligible($domain, (int) ($params['regperiod'] ?? $domain->registrationperiod));
 
@@ -146,6 +166,7 @@ class migration
             return null;
         }
         if ($reason !== null) {
+            $this->recordSkipped($domain, $reason);
             return null;
         }
 
@@ -163,6 +184,27 @@ class migration
         logActivity('DNA Extended: ' . $domain->domain . ' was queued to move from ' . $domain->registrar . ' to Domain Name API.', $domain->userid);
 
         return ['abortWithSuccess' => true];
+    }
+
+    /** Shows on the page why a domain of a selected registrar was not moved. */
+    private function recordSkipped($domain, $reason)
+    {
+        if (!in_array(strtolower((string) $domain->registrar), $this->settings()['registrars'], true)) {
+            return;
+        }
+        $now  = date('Y-m-d H:i:s');
+        $time = strtotime((string) $domain->expirydate);
+        Capsule::table(self::TABLE)->updateOrInsert(
+            ['domain_id' => $domain->id, 'status' => 'skipped'],
+            [
+                'domain'        => $domain->domain,
+                'old_registrar' => $domain->registrar,
+                'old_expiry'    => $time && $time > 0 ? date('Y-m-d', $time) : '1970-01-01',
+                'message'       => 'Left to ' . $domain->registrar . ' for renewal: ' . mb_substr($reason, 0, 400),
+                'created_at'    => $now,
+                'updated_at'    => $now,
+            ]
+        );
     }
 
     /**
@@ -195,7 +237,7 @@ class migration
             return 'expiry date is unknown';
         }
         if ($left < $s['days']) {
-            return 'only ' . $left . ' days until expiry';
+            return $left . ' days until expiry, the minimum is ' . $s['days'];
         }
         $registered = strtotime((string) $domain->registrationdate);
         if (!$registered || $registered > time() - 60 * 86400) {
@@ -225,6 +267,7 @@ class migration
         if (!Capsule::schema()->hasTable(self::TABLE)) {
             return;
         }
+        self::install();
         $now  = date('Y-m-d H:i:s');
         $rows = Capsule::table(self::TABLE)->whereIn('status', self::OPEN)
             ->where(function ($q) use ($now) {
@@ -241,7 +284,8 @@ class migration
                 continue;
             }
             try {
-                $this->step($row);
+                // An admin may have decided between the query and the claim.
+                $this->step(Capsule::table(self::TABLE)->where('id', $row->id)->first());
             } catch (\Throwable $e) {
                 $this->save($row, ['message' => $e->getMessage()], 60);
             }
@@ -259,29 +303,32 @@ class migration
         if ($row->status === 'renewing') {
             $this->renewAtOldRegistrar($row);
         } elseif ($row->status === 'transferring') {
-            $this->followTransfer($row, $domain);
+            $this->followTransfer($row);
+        } elseif ($row->status === 'problem' || ($row->status === 'needs_code' && !$row->code)) {
+            $this->waitForDecision($row);
         } else {
             $this->startTransfer($row);
         }
     }
 
-    private function startTransfer($row)
+    /** Runs once a day per domain. */
+    private function waitForDecision($row)
     {
         $left = self::daysLeft($row->old_expiry);
-        if ($left === null || $left <= self::LAST_START_DAYS) {
-            $this->fallback($row, 'Too close to the expiry date. ' . $row->message);
+        if ($left !== null && $left <= self::REMIND_DAYS && $left >= -self::REMIND_DAYS) {
+            $this->alert($row, 'Paid, but neither moved nor renewed. Days until expiry: ' . $left . '. ' . $row->message, true);
+        }
+        if ($row->status === 'problem' && $row->auto_retry) {
+            $this->save($row, ['status' => 'queued', 'attempts' => 0]);
             return;
         }
-        if ($row->status === 'needs_code' && !$row->code) {
-            if (strtotime($row->created_at) < time() - self::CODE_WAIT_DAYS * 86400) {
-                $this->fallback($row, 'No transfer code was entered.');
-            } else {
-                $this->save($row, [], 60);
-            }
-            return;
-        }
+        $this->save($row, [], self::DAY);
+    }
+
+    private function startTransfer($row)
+    {
         if ($row->attempts >= self::MAX_ATTEMPTS) {
-            $this->fallback($row, $row->message);
+            $this->problem($row, $row->message);
             return;
         }
 
@@ -296,7 +343,7 @@ class migration
 
         $blocked = $this->oldNameserver($row);
         if ($blocked !== '') {
-            $this->fallback($row, $blocked === null
+            $this->problem($row, $blocked === null
                 ? 'The nameservers of the domain could not be read.'
                 : 'The domain uses the nameserver ' . $blocked . ' of the old registrar.', false);
             return;
@@ -314,7 +361,7 @@ class migration
             $code   = trim(html_entity_decode((string) ($answer['eppcode'] ?? ''), ENT_QUOTES));
             if ($code === '') {
                 $message = 'Enter the transfer code. ' . (self::error($answer) ?: $row->old_registrar . ' did not return it; it may have been sent by e-mail.');
-                $this->save($row, ['status' => 'needs_code', 'message' => $message], 60);
+                $this->save($row, ['status' => 'needs_code', 'message' => $message], self::DAY);
                 $this->alert($row, $message);
                 return;
             }
@@ -324,7 +371,7 @@ class migration
         if (($check['result'] ?? '') !== 'OK') {
             if (isset($check['data']) && !$check['data']['AuthCodeIsValid'] && $check['data']['AuthCodeIsRequired'] && !$check['data']['TransferLock']) {
                 $message = 'The transfer code is not valid. Enter the correct one.';
-                $this->save($row, ['status' => 'needs_code', 'code' => null, 'message' => $message], 60);
+                $this->save($row, ['status' => 'needs_code', 'code' => null, 'message' => $message], self::DAY);
                 $this->alert($row, $message);
                 return;
             }
@@ -359,7 +406,7 @@ class migration
         logActivity('DNA Extended: the transfer of ' . $row->domain . ' to Domain Name API has started.');
     }
 
-    private function followTransfer($row, $domain)
+    private function followTransfer($row)
     {
         $dna = $this->client();
         $dna->syncFromRegistry($row->domain);
@@ -380,32 +427,32 @@ class migration
         }
 
         if ($status !== '' && (stripos($status, 'TransferCancel') === 0 || in_array($status, ['TransferredOut', 'Deleted'], true))) {
-            $this->fallback($row, 'The transfer did not complete (' . $status . ').');
+            // Somebody may have cancelled it on purpose, so it is not started again by itself.
+            $this->problem($row, 'The transfer did not complete (' . $status . ').', true, false);
             return;
         }
 
-        // Renewing at the old registrar during a running transfer could cost twice or be
-        // refused, so a transfer that hangs is a decision for a person.
         $left = self::daysLeft($row->old_expiry);
-        if (strtotime((string) $row->transfer_started) < time() - self::TRANSFER_DAYS * 86400 || $left <= 3) {
-            $this->alert($row, 'The transfer has not completed yet and needs your attention. ' . $left . ' days until the old expiry date.');
+        if (strtotime((string) $row->transfer_started) < time() - self::TRANSFER_DAYS * 86400 || ($left !== null && $left < 0)) {
+            $this->alert($row, 'The transfer has not completed yet and needs your attention. Old expiry date: ' . $row->old_expiry . '.');
         }
         $this->save($row, ['message' => $status !== '' ? $status : self::error($details)], 360);
     }
 
     /**
-     * Give the domain back to its old registrar and renew it there.
+     * Give the domain back to its old registrar and wait for an admin.
      */
-    public function fallback($row, $reason, $touched = true)
+    private function problem($row, $reason, $touched = true, $retry = true)
     {
         $this->restoreRegistrar($row);
         if ($touched) {
             $this->protect($row);
         }
-        $row->status   = 'renewing';
-        $row->attempts = 0;
-        $this->save($row, ['status' => 'renewing', 'code' => null, 'attempts' => 0, 'message' => trim($reason)]);
-        $this->renewAtOldRegistrar($row);
+        $reason = trim((string) $reason);
+        $this->save($row, [
+            'status' => 'problem', 'code' => null, 'attempts' => 0, 'auto_retry' => $retry ? 1 : 0, 'message' => $reason,
+        ], self::DAY);
+        $this->alert($row, 'Not moved, your decision is needed. ' . $reason);
     }
 
     private function renewAtOldRegistrar($row)
@@ -417,7 +464,11 @@ class migration
             return;
         }
 
-        $reason = (string) Capsule::table(self::TABLE)->where('id', $row->id)->value('message');
+        $reason = (string) $row->message;
+        if ((int) $row->attempts === 0) {
+            $this->restoreRegistrar($row);
+            $this->protect($row);
+        }
         $this->save($row, ['renew_called' => 1]);
         $answer = $this->api('DomainRenew', ['domainid' => $row->domain_id, 'regperiod' => 1]);
 
@@ -434,7 +485,9 @@ class migration
             $this->alert($row, 'The renewal at ' . $row->old_registrar . ' failed and will be tried again: ' . $error);
             return;
         }
-        $this->save($row, ['status' => 'failed', 'renew_called' => 0, 'message' => 'Not moved and not renewed: ' . $error]);
+        $this->save($row, [
+            'status' => 'problem', 'renew_called' => 0, 'attempts' => 0, 'auto_retry' => 0, 'message' => 'The renewal failed: ' . $error,
+        ], self::DAY);
         $this->alert($row, 'The domain was paid for but could be neither moved nor renewed: ' . $error, true);
     }
 
@@ -448,22 +501,38 @@ class migration
         }
         $encrypted = $this->api('EncryptPassword', ['password2' => $code])['password'] ?? '';
         return $encrypted !== '' && Capsule::table(self::TABLE)->where('id', (int) $id)->where('status', 'needs_code')->update([
-            'status' => 'queued', 'code' => $encrypted, 'attempts' => 0, 'alerted' => 0,
+            'status' => 'queued', 'code' => $encrypted, 'attempts' => 0, 'alerted' => 0, 'auto_retry' => 1,
             'next_try' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s'),
         ]) > 0;
     }
 
     public function renewInstead($id)
     {
-        $row = Capsule::table(self::TABLE)->where('id', (int) $id)->whereIn('status', ['queued', 'needs_code'])->first();
-        if (!$row) {
-            return false;
-        }
-        // The next cron run sees no attempts left and renews at the old registrar.
-        return Capsule::table(self::TABLE)->where('id', $row->id)->where('status', $row->status)->update([
-            'status' => 'queued', 'attempts' => self::MAX_ATTEMPTS, 'message' => 'Renewal was chosen by an admin.',
-            'next_try' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s'),
-        ]) > 0;
+        return $this->decide($id, self::DECIDABLE, [
+            'status' => 'renewing', 'code' => null, 'attempts' => 0, 'renew_called' => 0, 'alerted' => 0,
+            'message' => 'Renewal was chosen by an admin.',
+        ]);
+    }
+
+    public function retry($id)
+    {
+        return $this->decide($id, ['problem'], ['status' => 'queued', 'attempts' => 0, 'alerted' => 0, 'auto_retry' => 1]);
+    }
+
+    /** The admin took care of the domain by hand. */
+    public function close($id)
+    {
+        return $this->decide($id, self::DECIDABLE, ['status' => 'closed', 'code' => null, 'message' => 'Closed by an admin.']);
+    }
+
+    /** Refused while the cron works on the domain; its result would overwrite the decision. */
+    private function decide($id, array $from, array $values)
+    {
+        $now = date('Y-m-d H:i:s');
+        return Capsule::table(self::TABLE)->where('id', (int) $id)->whereIn('status', $from)
+            ->where(function ($q) use ($now) {
+                $q->whereNull('claimed_until')->orWhere('claimed_until', '<', $now);
+            })->update($values + ['next_try' => $now, 'updated_at' => $now]) > 0;
     }
 
     #endregion

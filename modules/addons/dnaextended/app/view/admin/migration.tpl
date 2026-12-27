@@ -24,7 +24,7 @@
                 </tr>
                 <tr>
                     <td>{$_lang.mig_days}</td>
-                    <td><input name="days" type="number" min="10" class="form-control" style="max-width: 120px" value="{$migration.days}"></td>
+                    <td><input name="days" type="number" min="0" class="form-control" style="max-width: 120px" value="{$migration.days}"></td>
                 </tr>
                 <tr>
                     <td>{$_lang.mig_tlds}</td>
@@ -63,7 +63,7 @@
                     <td>{$r.old_registrar|escape}</td>
                     <td>{$r.old_expiry|escape}</td>
                     <td>
-                        <span class="label label-{if $r.status eq 'completed'}success{elseif $r.status eq 'failed' or $r.status eq 'needs_code'}danger{else}info{/if}">{$_lang.$statuskey}</span>
+                        <span class="label label-{if $r.status eq 'completed'}success{elseif $r.status eq 'failed' or $r.status eq 'needs_code' or $r.status eq 'problem'}danger{elseif $r.status eq 'skipped' or $r.status eq 'closed'}default{else}info{/if}">{$_lang.$statuskey}</span>
                         <br><small>{$r.message|escape} ({$r.updated_at|escape})</small>
                     </td>
                     <td style="white-space: nowrap">
@@ -71,8 +71,12 @@
                             <input type="text" class="form-control input-sm mig-code" data-id="{$r.id}" placeholder="{$_lang.mig_code}" style="display: inline-block; width: 160px">
                             <a href="javascript:void(0)" class="btn btn-sm btn-primary mig-action" data-action="code" data-id="{$r.id}">{$_lang.save}</a>
                         {/if}
-                        {if $r.status eq 'needs_code' or $r.status eq 'queued'}
+                        {if $r.status eq 'problem'}
+                            <a href="javascript:void(0)" class="btn btn-sm btn-primary mig-action" data-action="retry" data-id="{$r.id}">{$_lang.mig_retry}</a>
+                        {/if}
+                        {if $r.status eq 'needs_code' or $r.status eq 'queued' or $r.status eq 'problem'}
                             <a href="javascript:void(0)" class="btn btn-sm btn-default mig-action" data-action="renew" data-id="{$r.id}">{$_lang.mig_renew}</a>
+                            <a href="javascript:void(0)" class="btn btn-sm btn-default mig-action" data-action="close" data-id="{$r.id}">{$_lang.mig_close}</a>
                         {/if}
                     </td>
                 </tr>

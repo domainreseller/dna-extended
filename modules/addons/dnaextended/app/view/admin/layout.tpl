@@ -77,6 +77,7 @@
   var vvv = '{$version}';
   window._lang = {
     mig_confirm_live : '{$_lang.mig_confirm_live|escape:'javascript'}',
+    mig_confirm_close : '{$_lang.mig_confirm_close|escape:'javascript'}',
     something_went_wrong : '{$_lang.something_went_wrong|escape:'javascript'}',
     warning_assigned_to_domain : '{$_lang.warning_assigned_to_domain}',
     warning_assigned_to_domainnameapi : '{$_lang.warning_assigned_to_domainnameapi}',
