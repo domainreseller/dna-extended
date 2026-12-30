@@ -6,20 +6,22 @@
  * Bünyamin AKÇAY <bunyamin@bunyam.in>
  */
 
-const $saveSettingsBtn = $('#savesettings');
-const $settingsForm = $('#settingsform');
 const $generalModal = $('#generalmodal');
 const $cronResult = $('<div class="cronresult" style="min-height: 200px;width: 100%;overflow-x: scroll;background-color: lightgray; margin-left: 1px;"> </div>');
 
 $(document).on("click",'#savesettings', function(){
-    $saveSettingsBtn.button('loading');
+    // The form is loaded after this script, so look it up on every click.
+    const $saveSettingsBtn = $(this).button('loading');
 
   $.ajax({
     url     : generateUrl('settings','json',{settingaction:'save'}),
     type    : 'POST',
-        data: $settingsForm.serialize(),
+        data: $('#settingsform').serialize(),
     dataType: 'json',
-        success: function() {
+        error: function(xhr) {
+            alert(`${window._lang.something_went_wrong} (HTTP ${xhr.status})`);
+        },
+        complete: function() {
             $saveSettingsBtn.button('reset');
     }
   });
