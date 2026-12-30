@@ -60,10 +60,18 @@ function makeSyncRequest(){
         }
 
       }else{
-                $cronResult.append('<li style="color: red;">Manual Run Cron failed due to api response</li>');
+                syncFailed(data.result.message);
       }
-        }
+        },
+    error   : function(xhr) {
+      syncFailed(`HTTP ${xhr.status}`);
+    }
   });
 
 }
 
+function syncFailed(reason) {
+    $cronResult.append($('<li style="color: red;"></li>').text(`Manual Run Cron failed: ${reason}`));
+    $cronResult.find('.fa-cog').remove();
+    checkStatus();
+}

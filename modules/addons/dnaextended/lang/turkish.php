@@ -113,3 +113,6 @@ $_ADDONLANG['band_hint_ip']                    = "Bu sunucunun IP adresini Domai
 $_ADDONLANG['band_hint_credentials']           = "Domain Name API registrar modülünün ayarlarında Reseller ID, API Key ve test modunu kontrol edin.";
 $_ADDONLANG['band_hint_network']               = "Bu sunucu Domain Name API'ye ulaşamıyor. Güvenlik duvarını, DNS'i ve dışarı bağlantıları kontrol edin ya da daha sonra tekrar deneyin.";
 $_ADDONLANG['band_hint_other']                 = "Devam ederse bu mesajı Domain Name API desteğine iletin.";
+$_ADDONLANG['band_sync_failed']                = "Domain listesi yenilenemedi: %s";
+$_ADDONLANG['band_sync_old']                   = "Domain listesi güncel değil, son yenileme: %s";
+$_ADDONLANG['band_hint_sync']                  = "Domainler liste yenilenince görünür. Ayarlar sayfasındaki cron komutunu kurun ya da oradan cron'u elle çalıştırın.";

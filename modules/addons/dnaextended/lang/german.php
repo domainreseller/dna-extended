@@ -113,3 +113,6 @@ $_ADDONLANG['band_hint_ip']                    = "Add the IP address of this ser
 $_ADDONLANG['band_hint_credentials']           = "Check the Reseller ID, the API Key and the test mode in the Domain Name API registrar module settings.";
 $_ADDONLANG['band_hint_network']               = "This server cannot reach Domain Name API. Check the firewall, DNS and outgoing connections, or try again later.";
 $_ADDONLANG['band_hint_other']                 = "If this continues, send this message to Domain Name API support.";
+$_ADDONLANG['band_sync_failed']                = "The domain list could not be refreshed: %s";
+$_ADDONLANG['band_sync_old']                   = "The domain list is not up to date, last refresh: %s";
+$_ADDONLANG['band_hint_sync']                  = "Domains are listed after a refresh. Set up the cron command shown on the Settings page, or click Cron Manual Run there.";
