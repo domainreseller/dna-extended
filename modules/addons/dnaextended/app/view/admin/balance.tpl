@@ -79,18 +79,36 @@
                         <table class="table table-striped">
                             <thead>
                             <tr>
-                                <th colspan="2">{$_lang.balance_activity}</th>
+                                <th colspan="4">{$_lang.balance_activity}</th>
+                            </tr>
+                            <tr>
+                                <th>{$_lang.activity_date}</th>
+                                <th>{$_lang.activity_description}</th>
+                                <th class="text-right">{$_lang.activity_amount}</th>
+                                <th class="text-right">{$_lang.activity_balance}</th>
                             </tr>
                             </thead>
                             <tbody>
-
-                            <tr>
-                                <td colspan="2">{$_lang.balance_activity_soon}</td>
-                            </tr>
-
-
+                            {foreach from=$activity item=v}
+                                <tr>
+                                    <td style="white-space: nowrap">{$v.Date|replace:'T':' '|escape}</td>
+                                    <td style="word-break: break-word">{$v.Description|escape}</td>
+                                    <td class="text-right {if $v.Balance < $v.OldBalance}text-danger{elseif $v.Balance > $v.OldBalance}text-success{/if}" style="white-space: nowrap">{$v.Amount|escape} {$v.Currency|escape}</td>
+                                    <td class="text-right" style="white-space: nowrap">{$v.Balance|escape}</td>
+                                </tr>
+                            {foreachelse}
+                                <tr>
+                                    <td colspan="4">{if $activity_error}{$_lang.activity_failed} {$activity_error|escape}{else}{$_lang.activity_empty}{/if}</td>
+                                </tr>
+                            {/foreach}
                             </tbody>
                         </table>
+                        {if $activity_page > 0 or $activity_more}
+                            <div class="text-right" style="margin: 10px">
+                                <a href="javascript:void(0)" class="btn btn-default btn-sm" {if $activity_page > 0}onclick="drawlayout('balance', { page: {$activity_page - 1} })"{else}disabled{/if}>{$_lang.activity_newer}</a>
+                                <a href="javascript:void(0)" class="btn btn-default btn-sm" {if $activity_more}onclick="drawlayout('balance', { page: {$activity_page + 1} })"{else}disabled{/if}>{$_lang.activity_older}</a>
+                            </div>
+                        {/if}
                     </div>
                 </div>
             </div>
