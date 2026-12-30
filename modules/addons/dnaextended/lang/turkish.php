@@ -101,3 +101,15 @@ $_ADDONLANG['mig_confirm_close']             = "Domain ne taşınacak ne de yeni
 $_ADDONLANG['mig_st_problem']                = "Sorun var, karar bekliyor";
 $_ADDONLANG['mig_st_skipped']                = "Kriterlere uymuyor, taşınmadı";
 $_ADDONLANG['mig_st_closed']                 = "Elle kapatıldı";
+
+$_ADDONLANG['band_connection']                 = "Domain Name API'ye bağlanılamıyor";
+$_ADDONLANG['band_check_again']                = "Tekrar kontrol et";
+$_ADDONLANG['band_open']                       = "Aç";
+$_ADDONLANG['band_page_failed']                = "Sayfa yüklenemedi.";
+$_ADDONLANG['band_no_balance']                 = "Hesap bilgileri Domain Name API'den alınamadı.";
+$_ADDONLANG['band_moves_waiting']              = "%d domain kararınızı bekliyor.";
+$_ADDONLANG['band_hint_config']                = "Domain Name API registrar modülünün ayarlarına Reseller ID ve API Key girin.";
+$_ADDONLANG['band_hint_ip']                    = "Bu sunucunun IP adresini Domain Name API bayi panelinde izinli IP listesine ekleyin.";
+$_ADDONLANG['band_hint_credentials']           = "Domain Name API registrar modülünün ayarlarında Reseller ID, API Key ve test modunu kontrol edin.";
+$_ADDONLANG['band_hint_network']               = "Bu sunucu Domain Name API'ye ulaşamıyor. Güvenlik duvarını, DNS'i ve dışarı bağlantıları kontrol edin ya da daha sonra tekrar deneyin.";
+$_ADDONLANG['band_hint_other']                 = "Devam ederse bu mesajı Domain Name API desteğine iletin.";
