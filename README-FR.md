@@ -21,6 +21,9 @@ Ce module vous permet de gérer tous les noms de domaine dans WHMCS en utilisant
 * Modification en masse des serveurs de noms (NS)
 * Modification en masse de la confidentialité et du verrouillage de domaine
 * Approbation ou refus en masse des transferts entrants et sortants
+* Déplacement automatique des renouvellements payés chez d'autres registrars vers Domain Name API
+* Affichage des mouvements du solde
+* Affichage des problèmes de connexion et de synchronisation en haut de la page
 
 ## 📦 Téléchargement — utilisez toujours les Releases !
 
@@ -32,7 +35,7 @@ Exigences
 ---------
 
 * WHMCS 7.0 ou supérieur
-* PHP 7.2 ou supérieur (Extension Curl activée)
+* PHP 7.4 ou supérieur (Extension Curl activée)
 * Module d'enregistrement domainnameapi activé et configuré
 
 Installation
@@ -102,3 +105,28 @@ Utilisation
 
 - Sélectionnez les noms de domaine pour lesquels vous souhaitez approuver ou refuser les transferts entrants et sortants.
 - Confirmez l'action.
+
+### Déplacer les noms de domaine vers Domain Name API lors du renouvellement
+
+Lorsqu'un client paie le renouvellement d'un nom de domaine géré par un autre registrar, le module ne le renouvelle pas sur place mais le transfère vers Domain Name API. Le transfert prolonge le nom de domaine d'un an : le client ne paie donc qu'un seul renouvellement. La fonction est **désactivée** par défaut.
+
+1. Ouvrez l'onglet « Domain Move ».
+2. Saisissez les noms des modules registrar d'origine, séparés par des virgules.
+3. Indiquez le nombre minimal de jours restants avant l'expiration (15 par défaut, 0 est possible) et les extensions.
+4. Si vous le souhaitez, choisissez d'abord le mode « Test » : rien n'est exécuté, seul le journal d'activité de WHMCS est renseigné.
+5. Passez le mode sur « On » et enregistrez.
+
+Ensuite, le cron de WHMCS déverrouille le nom de domaine et désactive la confidentialité chez l'ancien registrar, récupère le code de transfert, lance le transfert et le suit jusqu'à la fin.
+
+- Les noms de domaine qui **ne remplissent pas les critères** sont renouvelés normalement chez l'ancien registrar et la raison figure dans la liste. Les extensions `.tr`, les renouvellements de plusieurs années et les enregistrements de moins de 60 jours ne sont pas déplacés.
+- **En cas de problème**, le nom de domaine n'est pas renouvelé automatiquement : il attend votre décision. Depuis la liste, vous pouvez relancer le déplacement, renouveler chez l'ancien registrar ou fermer l'entrée. Vérifiez les noms de domaine en attente avant leur expiration.
+
+> ⚠️ Le cron de WHMCS doit être actif. Les frais de transfert sont débités de votre solde Domain Name API.
+
+### Mouvements du solde
+
+- L'onglet du solde et des paiements affiche votre solde et les derniers mouvements, 10 par page.
+
+### Bandeau des problèmes
+
+- Si Domain Name API est injoignable, si votre adresse IP n'est pas autorisée, si la liste des domaines ne peut pas être actualisée ou si un déplacement attend votre décision, le haut de la page indique la raison et la marche à suivre.

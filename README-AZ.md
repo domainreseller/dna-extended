@@ -22,6 +22,9 @@ Bu modul, WHMCS platformunda `domainnameapi.com` API'sini istifade edərək büt
 * Kütləvi NS dəyişiklikləri etmək
 * Kütləvi Gizlilik və Domen kilidini düzəltmək
 * Gələn və gedən transferləri ləğv etmə və ya təsdiqləmək
+* Yenilənməsi ödənilən domen adlarını başqa firmalardan Domain Name API-yə avtomatik köçürmək
+* Balans hərəkətlərini görüntüləmək
+* Bağlantı və sinxronizasiya problemlərini səhifənin yuxarısında göstərmək
 
 ## 📦 Yükləmə — həmişə Releases istifadə edin!
 
@@ -33,7 +36,7 @@ Tələblər
 ---------
 
 * WHMCS 7.0 və ya yüksək versiya
-* PHP 7.2 və ya yüksək (Aktiv olunmuş Curl tətbiqi olmalıdır)
+* PHP 7.4 və ya yüksək (Aktiv olunmuş Curl tətbiqi olmalıdır)
 * Aktivləşdirilmiş və tənzimlənmiş domainnameapi Registrar modulu.
 
 Quraşdırma
@@ -104,3 +107,27 @@ Tənzimləmələr
 - Gələn və gedən transferləri ləğv etmək və ya təsdiqləmək istədiyiniz domen adlarını seçin.
 - Əməliyyatı təsdiqləyin.
 
+### Domen adlarını yenilənmə zamanı Domain Name API-yə köçürmək
+
+Müştəri başqa firmadakı domen adının yenilənməsini ödədikdə modul onu orada yeniləmir, Domain Name API-yə transfer edir. Transfer domen adının müddətini 1 il uzadır, beləliklə müştəri yalnız bir yenilənmə ödəyir. Bu xüsusiyyət əvvəlcədən **söndürülmüş** gəlir.
+
+1. "Domain Move" bölməsini açın.
+2. Köçürüləcək registrar modullarının adlarını vergüllə ayıraraq yazın.
+3. Bitməyə ən azı neçə gün qaldıqda köçürüləcəyini (standart 15, 0 ola bilər) və uzantıları daxil edin.
+4. İstəsəniz əvvəlcə "Test" rejimini seçin; heç bir əməliyyat edilmir, yalnız WHMCS fəaliyyət jurnalına yazılır.
+5. Rejimi "On" edin və yadda saxlayın.
+
+Bundan sonra WHMCS cron-u köhnə firmada kilidi açır və gizliliyi söndürür, transfer kodunu alır, transferi başladır və tamamlanana qədər izləyir.
+
+- **Meyarlara uyğun olmayan** domen adları köhnə firmada həmişəki kimi yenilənir və səbəbi siyahıda yazılır. `.tr` uzantıları, çoxillik yenilənmələr və 60 gündən yeni qeydiyyatlar köçürülmür.
+- **Problem olarsa** domen adı özbaşına yenilənmir, qərarınızı gözləyir. Siyahıdan köçürməni yenidən sınaya, köhnə firmada yeniləyə və ya qeydi bağlaya bilərsiniz. Gözləyən domen adlarını bitmə tarixindən əvvəl yoxlayın.
+
+> ⚠️ WHMCS cron-u işləməlidir. Transfer haqqı Domain Name API balansınızdan çıxılır.
+
+### Balans hərəkətləri
+
+- Balans və ödənişlər bölməsində balansınızı və son hərəkətləri hər səhifədə 10 ədəd olmaqla görürsünüz.
+
+### Problem zolağı
+
+- Domain Name API-yə çatmaq mümkün deyilsə, IP ünvanınıza icazə verilməyibsə, domen siyahısı yenilənmirsə və ya qərarınızı gözləyən köçürmə varsa, səhifənin yuxarısında səbəbi və nə etməli olduğunuz yazılır.

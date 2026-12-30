@@ -23,6 +23,9 @@ Dieses Modul ermöglicht die Verwaltung aller Domainnamen in WHMCS unter Verwend
 * Massen-NS-Änderungen durchführen
 * Massenbearbeitung von Privatsphäre und Domain-Sperre
 * Massenweise Genehmigung oder Ablehnung eingehender und ausgehender Transfers
+* Automatischer Umzug bezahlter Verlängerungen von anderen Registraren zu Domain Name API
+* Kontobewegungen anzeigen
+* Verbindungs- und Synchronisierungsprobleme oben auf der Seite anzeigen
 
 ## 📦 Download — immer die Releases verwenden!
 
@@ -34,7 +37,7 @@ Anforderungen
 -------------
 
 * WHMCS 7.0 oder höher
-* PHP 7.2 oder höher (Aktivierte Curl-Erweiterung erforderlich)
+* PHP 7.4 oder höher (Aktivierte Curl-Erweiterung erforderlich)
 * Aktiviertes und konfiguriertes domainnameapi Registrar-Modul.
 
 Installation
@@ -104,3 +107,28 @@ Verwendung
 
 - Wählen Sie die Domainnamen aus, für die Sie eingehende und ausgehende Transfers genehmigen oder ablehnen möchten.
 - Bestätigen Sie die Aktion.
+
+### Domainnamen bei der Verlängerung zu Domain Name API umziehen
+
+Bezahlt ein Kunde die Verlängerung eines Domainnamens bei einem anderen Registrar, verlängert das Addon ihn nicht dort, sondern transferiert ihn zu Domain Name API. Der Transfer verlängert den Domainnamen um 1 Jahr, der Kunde zahlt also nur eine Verlängerung. Die Funktion ist standardmäßig **ausgeschaltet**.
+
+1. Öffnen Sie den Tab "Domain Move".
+2. Geben Sie die Namen der Registrar-Module, von denen umgezogen werden soll, durch Kommas getrennt ein.
+3. Geben Sie ein, wie viele Tage bis zum Ablauf mindestens übrig sein müssen (Standard 15, 0 ist möglich), sowie die Endungen.
+4. Wählen Sie bei Bedarf zuerst den Modus "Test"; es wird nichts ausgeführt, nur in das WHMCS-Aktivitätsprotokoll geschrieben.
+5. Stellen Sie den Modus auf "On" und speichern Sie.
+
+Danach hebt der WHMCS-Cron beim alten Registrar die Sperre auf und schaltet den Datenschutz aus, holt den Transfercode, startet den Transfer und verfolgt ihn bis zum Abschluss.
+
+- Domainnamen, die **die Kriterien nicht erfüllen**, werden wie gewohnt beim alten Registrar verlängert; der Grund steht in der Liste. `.tr`-Endungen, mehrjährige Verlängerungen und Registrierungen, die jünger als 60 Tage sind, werden nicht umgezogen.
+- **Bei einem Problem** wird der Domainname nicht automatisch verlängert, sondern wartet auf Ihre Entscheidung. In der Liste können Sie den Umzug erneut versuchen, beim alten Registrar verlängern oder den Eintrag schließen. Prüfen Sie wartende Domainnamen vor dem Ablaufdatum.
+
+> ⚠️ Der WHMCS-Cron muss laufen. Die Transfergebühr wird von Ihrem Domain Name API-Guthaben abgebucht.
+
+### Kontobewegungen
+
+- Der Tab für Guthaben und Zahlungen zeigt Ihr Guthaben und die letzten Bewegungen, 10 pro Seite.
+
+### Problemhinweis
+
+- Wenn Domain Name API nicht erreichbar ist, Ihre IP-Adresse nicht freigegeben ist, die Domainliste nicht aktualisiert werden kann oder ein Umzug auf Ihre Entscheidung wartet, stehen oben auf der Seite der Grund und die nötigen Schritte.
