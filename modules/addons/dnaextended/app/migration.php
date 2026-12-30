@@ -212,7 +212,8 @@ class migration
         $error   = is_array($results) ? self::error($results) : '';
         $detail  = '';
         if ($function === 'SaveRegistrarLock') {
-            $detail = ' (' . ($vars['params']['lockenabled'] ?? '') . ')';
+            // The API of WHMCS sends an empty value to unlock.
+            $detail = ($vars['params']['lockenabled'] ?? '') === 'locked' ? ' (locked)' : ' (unlocked)';
         } elseif ($function === 'IDProtectToggle') {
             $detail = empty($vars['params']['protectenable']) ? ' (off)' : ' (on)';
         }
