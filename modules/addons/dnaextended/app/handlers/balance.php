@@ -18,3 +18,25 @@ $reseller_details = $a->GetResellerDetails();
 
 $controlleroutput = $reseller_details;
 
+
+$per_page = 20;
+$page     = max(0, (int) ($_POST['page'] ?? 0));
+
+$controlleroutput['activity']       = [];
+$controlleroutput['activity_error'] = '';
+$controlleroutput['activity_page']  = $page;
+$controlleroutput['activity_more']  = false;
+
+if ($reseller_details['result'] === 'OK') {
+    try {
+        $activity = $a->getTransactions($per_page, $page);
+    } catch (\Throwable $e) {
+        $activity = ['result' => 'ERROR', 'error' => ['Message' => $e->getMessage()]];
+    }
+    if ($activity['result'] === 'OK') {
+        $controlleroutput['activity']      = $activity['data']['Transactions'];
+        $controlleroutput['activity_more'] = $activity['TotalCount'] > ($page + 1) * $per_page;
+    } else {
+        $controlleroutput['activity_error'] = $module::errorText($activity);
+    }
+}
