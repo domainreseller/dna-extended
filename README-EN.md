@@ -116,12 +116,31 @@ When a customer pays the renewal of a domain name held at another registrar, the
 4. If you like, choose the "Test" mode first; nothing is done, it only writes to the WHMCS activity log.
 5. Set the mode to "On" and save.
 
-From then on the WHMCS cron unlocks the domain name and turns off privacy at the old registrar, gets the transfer code, starts the transfer and follows it until it is complete.
-
 - Domain names that **do not meet the criteria** are renewed at the old registrar as usual, and the reason is listed. `.tr` extensions, multi-year renewals and registrations newer than 60 days are not moved.
 - **If there is a problem**, the domain name is not renewed on its own but waits for your decision. From the list you can try the move again, renew at the old registrar or close the record. Check the waiting domain names before they expire.
 
 > ⚠️ The WHMCS cron must be running. The transfer fee is charged to your Domain Name API balance.
+
+#### How does the transfer work?
+
+1. **The customer pays the renewal.** The addon steps in and **no** renewal request is sent to the old registrar. The domain name is queued and its expiry date does not change.
+2. **It is prepared at the old registrar.** When the WHMCS cron runs, the transfer lock is removed, privacy (if any) is turned off and the transfer code (EPP) is requested.
+3. **The transfer starts.** If the code is valid, the transfer is started at Domain Name API. In WHMCS the registrar becomes `domainnameapi` and the status `Pending Transfer`.
+4. **The transfer is followed.** Its status is checked about every 6 hours. It can take a few days because of the old registrar's approval period.
+5. **The transfer completes.** The status becomes `Active`, the expiry date is taken from Domain Name API (extended by 1 year), and the lock, and privacy if it was on before, are turned on again.
+
+**Example:**
+
+| Stage | Registrar | Expiry date |
+|---|---|---|
+| Before the renewal is paid | old registrar | 2027-01-07 |
+| Paid, queued | old registrar | 2027-01-07 |
+| Transfer in progress | domainnameapi | 2027-01-07 |
+| Completed | domainnameapi | **2028-01-07** |
+
+- **If the transfer code cannot be obtained** or is not valid, you can enter it yourself in the list.
+- **If the transfer does not start or is cancelled**, the domain name goes back to its old registrar in WHMCS, is locked again, you are notified and it waits for your decision.
+- Domain names that use the old registrar's own nameservers are not moved, to avoid an outage, and are left to your decision. The addon recognises them by itself only if they contain the module name; enter any others in the "Do not move domains whose nameserver contains" setting.
 
 ### Balance activity
 

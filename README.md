@@ -120,15 +120,34 @@ Müşteri, başka bir firmadaki alan adının yenilemesini ödediğinde eklenti 
 1. "Domain Taşıma" sekmesini açın.
 2. Taşınacak registrar modüllerinin adlarını virgülle ayırarak yazın.
 3. Bitişe en az kaç gün kaldığında taşınacağını (varsayılan 15, 0 olabilir) ve uzantıları girin.
-4. İsterseniz önce "Test" modunu seçin; hiçbir işlem yapılmaz, yalnızca WHMCS aktivite günlüğüne yazılır.
+4. İsterseniz önce "Deneme" modunu seçin; hiçbir işlem yapılmaz, yalnızca WHMCS aktivite günlüğüne yazılır.
 5. Modu "Açık" yapıp kaydedin.
-
-Bundan sonra WHMCS cron'u sırayla şunları yapar: eski firmada kilidi açar ve gizliliği kapatır, transfer kodunu alır, transferi başlatır ve tamamlanana kadar izler.
 
 - **Kriterlere uymayan** alan adları eski firmada her zamanki gibi yenilenir ve sebebi listede yazar. `.tr` uzantıları, çok yıllık yenilemeler ve 60 günden yeni kayıtlar taşınmaz.
 - **Sorun çıkarsa** alan adı kendiliğinden yenilenmez, kararınızı bekler. Listeden taşımayı tekrar deneyebilir, eski firmada yenileyebilir ya da kaydı kapatabilirsiniz. Bekleyen alan adlarını bitiş tarihinden önce kontrol edin.
 
 > ⚠️ WHMCS cron'unun çalışıyor olması gerekir. Transfer ücreti Domain Name API bakiyenizden düşer.
+
+#### Transfer nasıl çalışır?
+
+1. **Müşteri yenilemeyi öder.** Eklenti araya girer, eski firmaya yenileme isteği **gönderilmez**. Alan adı sıraya alınır, bitiş tarihi değişmez.
+2. **Eski firmada hazırlık yapılır.** WHMCS cron'u çalışınca transfer kilidi açılır, gizlilik (varsa) kapatılır ve transfer kodu (EPP) alınır.
+3. **Transfer başlar.** Kod geçerliyse transfer Domain Name API'de başlatılır. WHMCS'te registrar `domainnameapi`, durum `Pending Transfer` olur.
+4. **Transfer izlenir.** Durum yaklaşık 6 saatte bir kontrol edilir. Eski firmanın onay süresi nedeniyle transfer birkaç gün sürebilir.
+5. **Transfer tamamlanır.** Durum `Active` olur, bitiş tarihi Domain Name API'den alınır (1 yıl uzamış olarak), kilit ve önceden açıksa gizlilik yeniden açılır.
+
+**Örnek:**
+
+| Aşama | Registrar | Bitiş tarihi |
+|---|---|---|
+| Yenileme ödenmeden önce | eski firma | 07.01.2027 |
+| Ödendi, sırada | eski firma | 07.01.2027 |
+| Transfer sürüyor | domainnameapi | 07.01.2027 |
+| Tamamlandı | domainnameapi | **07.01.2028** |
+
+- **Transfer kodu alınamazsa** ya da geçersizse kodu listeden kendiniz girebilirsiniz.
+- **Transfer başlamaz ya da iptal edilirse** alan adı WHMCS'te eski firmasına döner, kilidi yeniden kapatılır, size bildirilir ve kararınız beklenir.
+- Eski firmanın kendi nameserver'larını kullanan alan adları kesinti olmaması için taşınmaz, kararınıza bırakılır. Eklenti bunları adında modülün adı geçiyorsa kendisi tanır; diğerlerini "Nameserver'ında şunlar geçen domainleri taşıma (virgülle ayırın)" ayarına yazın.
 
 ### Bakiye hareketleri
 

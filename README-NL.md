@@ -118,12 +118,31 @@ Als een klant de verlenging betaalt van een domeinnaam bij een andere registrar,
 4. Kies desgewenst eerst de modus "Test"; er wordt niets uitgevoerd, alleen in het activiteitenlogboek van WHMCS geschreven.
 5. Zet de modus op "On" en sla op.
 
-Daarna haalt de WHMCS-cron bij de oude registrar de vergrendeling weg en schakelt privacy uit, vraagt de verhuiscode op, start de verhuizing en volgt die tot ze klaar is.
-
 - Domeinnamen die **niet aan de criteria voldoen**, worden gewoon bij de oude registrar verlengd; de reden staat in de lijst. `.tr`-extensies, verlengingen voor meerdere jaren en registraties jonger dan 60 dagen worden niet verhuisd.
 - **Bij een probleem** wordt de domeinnaam niet vanzelf verlengd, maar wacht hij op uw beslissing. In de lijst kunt u de verhuizing opnieuw proberen, bij de oude registrar verlengen of de regel sluiten. Controleer wachtende domeinnamen vóór de vervaldatum.
 
 > ⚠️ De WHMCS-cron moet draaien. De verhuiskosten worden van uw Domain Name API-saldo afgeschreven.
+
+#### Hoe werkt de verhuizing?
+
+1. **De klant betaalt de verlenging.** De addon grijpt in en er wordt **geen** verlenging naar de oude registrar gestuurd. De domeinnaam komt in de wachtrij en de vervaldatum verandert niet.
+2. **Voorbereiding bij de oude registrar.** Als de WHMCS-cron draait, wordt de verhuisvergrendeling opgeheven, privacy (indien actief) uitgeschakeld en de verhuiscode (EPP) opgevraagd.
+3. **De verhuizing start.** Is de code geldig, dan start de verhuizing bij Domain Name API. In WHMCS wordt de registrar `domainnameapi` en de status `Pending Transfer`.
+4. **De verhuizing wordt gevolgd.** De status wordt ongeveer elke 6 uur gecontroleerd. Door de goedkeuringstermijn van de oude registrar kan het enkele dagen duren.
+5. **De verhuizing is klaar.** De status wordt `Active`, de vervaldatum komt van Domain Name API (1 jaar verlengd) en de vergrendeling, en privacy als die aan stond, gaan weer aan.
+
+**Voorbeeld:**
+
+| Fase | Registrar | Vervaldatum |
+|---|---|---|
+| Vóór de betaling | oude registrar | 07-01-2027 |
+| Betaald, in de wachtrij | oude registrar | 07-01-2027 |
+| Verhuizing loopt | domainnameapi | 07-01-2027 |
+| Klaar | domainnameapi | **07-01-2028** |
+
+- **Als de verhuiscode niet beschikbaar** of ongeldig is, kunt u die zelf in de lijst invullen.
+- **Als de verhuizing niet start of wordt geannuleerd**, gaat de domeinnaam in WHMCS terug naar de oude registrar, wordt hij weer vergrendeld, krijgt u bericht en wacht hij op uw beslissing.
+- Domeinnamen met de eigen nameservers van de oude registrar worden niet verhuisd om een storing te voorkomen; de beslissing is aan u. De addon herkent ze alleen zelf als ze de modulenaam bevatten; vul andere in bij de instelling "Do not move domains whose nameserver contains".
 
 ### Saldomutaties
 

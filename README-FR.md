@@ -116,12 +116,31 @@ Lorsqu'un client paie le renouvellement d'un nom de domaine géré par un autre 
 4. Si vous le souhaitez, choisissez d'abord le mode « Test » : rien n'est exécuté, seul le journal d'activité de WHMCS est renseigné.
 5. Passez le mode sur « On » et enregistrez.
 
-Ensuite, le cron de WHMCS déverrouille le nom de domaine et désactive la confidentialité chez l'ancien registrar, récupère le code de transfert, lance le transfert et le suit jusqu'à la fin.
-
 - Les noms de domaine qui **ne remplissent pas les critères** sont renouvelés normalement chez l'ancien registrar et la raison figure dans la liste. Les extensions `.tr`, les renouvellements de plusieurs années et les enregistrements de moins de 60 jours ne sont pas déplacés.
 - **En cas de problème**, le nom de domaine n'est pas renouvelé automatiquement : il attend votre décision. Depuis la liste, vous pouvez relancer le déplacement, renouveler chez l'ancien registrar ou fermer l'entrée. Vérifiez les noms de domaine en attente avant leur expiration.
 
 > ⚠️ Le cron de WHMCS doit être actif. Les frais de transfert sont débités de votre solde Domain Name API.
+
+#### Comment fonctionne le transfert ?
+
+1. **Le client paie le renouvellement.** Le module intervient et **aucune** demande de renouvellement n'est envoyée à l'ancien registrar. Le nom de domaine est mis en file d'attente et sa date d'expiration ne change pas.
+2. **Préparation chez l'ancien registrar.** À l'exécution du cron de WHMCS, le verrou de transfert est levé, la confidentialité (si elle est active) est désactivée et le code de transfert (EPP) est demandé.
+3. **Le transfert démarre.** Si le code est valide, le transfert est lancé chez Domain Name API. Dans WHMCS, le registrar devient `domainnameapi` et le statut `Pending Transfer`.
+4. **Le transfert est suivi.** Son statut est vérifié toutes les 6 heures environ. Il peut durer quelques jours en raison du délai d'approbation de l'ancien registrar.
+5. **Le transfert se termine.** Le statut devient `Active`, la date d'expiration est reprise de Domain Name API (prolongée d'un an), et le verrou, ainsi que la confidentialité si elle était active, sont réactivés.
+
+**Exemple:**
+
+| Étape | Registrar | Date d'expiration |
+|---|---|---|
+| Avant le paiement | ancien registrar | 07/01/2027 |
+| Payé, en attente | ancien registrar | 07/01/2027 |
+| Transfert en cours | domainnameapi | 07/01/2027 |
+| Terminé | domainnameapi | **07/01/2028** |
+
+- **Si le code de transfert est introuvable** ou invalide, vous pouvez le saisir vous-même dans la liste.
+- **Si le transfert ne démarre pas ou est annulé**, le nom de domaine revient à l'ancien registrar dans WHMCS, il est de nouveau verrouillé, vous êtes averti et il attend votre décision.
+- Les noms de domaine qui utilisent les serveurs de noms de l'ancien registrar ne sont pas déplacés, afin d'éviter une interruption ; la décision vous revient. Le module ne les reconnaît de lui-même que s'ils contiennent le nom du module ; saisissez les autres dans le réglage « Do not move domains whose nameserver contains ».
 
 ### Mouvements du solde
 

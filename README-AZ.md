@@ -117,12 +117,31 @@ Müştəri başqa firmadakı domen adının yenilənməsini ödədikdə modul on
 4. İstəsəniz əvvəlcə "Test" rejimini seçin; heç bir əməliyyat edilmir, yalnız WHMCS fəaliyyət jurnalına yazılır.
 5. Rejimi "On" edin və yadda saxlayın.
 
-Bundan sonra WHMCS cron-u köhnə firmada kilidi açır və gizliliyi söndürür, transfer kodunu alır, transferi başladır və tamamlanana qədər izləyir.
-
 - **Meyarlara uyğun olmayan** domen adları köhnə firmada həmişəki kimi yenilənir və səbəbi siyahıda yazılır. `.tr` uzantıları, çoxillik yenilənmələr və 60 gündən yeni qeydiyyatlar köçürülmür.
 - **Problem olarsa** domen adı özbaşına yenilənmir, qərarınızı gözləyir. Siyahıdan köçürməni yenidən sınaya, köhnə firmada yeniləyə və ya qeydi bağlaya bilərsiniz. Gözləyən domen adlarını bitmə tarixindən əvvəl yoxlayın.
 
 > ⚠️ WHMCS cron-u işləməlidir. Transfer haqqı Domain Name API balansınızdan çıxılır.
+
+#### Transfer necə işləyir?
+
+1. **Müştəri yenilənməni ödəyir.** Modul işə qarışır, köhnə firmaya yenilənmə sorğusu **göndərilmir**. Domen adı növbəyə alınır, bitmə tarixi dəyişmir.
+2. **Köhnə firmada hazırlıq görülür.** WHMCS cron-u işləyəndə transfer kilidi açılır, gizlilik (varsa) söndürülür və transfer kodu (EPP) alınır.
+3. **Transfer başlayır.** Kod etibarlıdırsa, transfer Domain Name API-də başladılır. WHMCS-də registrar `domainnameapi`, status `Pending Transfer` olur.
+4. **Transfer izlənir.** Status təxminən 6 saatdan bir yoxlanılır. Köhnə firmanın təsdiq müddətinə görə transfer bir neçə gün çəkə bilər.
+5. **Transfer tamamlanır.** Status `Active` olur, bitmə tarixi Domain Name API-dən götürülür (1 il uzadılmış), kilid və əvvəl açıq idisə gizlilik yenidən aktiv edilir.
+
+**Nümunə:**
+
+| Mərhələ | Registrar | Bitmə tarixi |
+|---|---|---|
+| Ödənişdən əvvəl | köhnə firma | 07.01.2027 |
+| Ödənilib, növbədə | köhnə firma | 07.01.2027 |
+| Transfer davam edir | domainnameapi | 07.01.2027 |
+| Tamamlandı | domainnameapi | **07.01.2028** |
+
+- **Transfer kodu alınmazsa** və ya etibarsızdırsa, onu siyahıdan özünüz daxil edə bilərsiniz.
+- **Transfer başlamazsa və ya ləğv edilərsə**, domen adı WHMCS-də köhnə firmasına qayıdır, yenidən kilidlənir, sizə bildiriş göndərilir və qərarınız gözlənilir.
+- Köhnə firmanın öz nameserver-lərindən istifadə edən domen adları kəsinti olmasın deyə köçürülmür, qərar sizə qalır. Modul onları yalnız adında modulun adı varsa özü tanıyır; digərlərini "Do not move domains whose nameserver contains" ayarına yazın.
 
 ### Balans hərəkətləri
 
