@@ -118,12 +118,31 @@ Bezahlt ein Kunde die Verlängerung eines Domainnamens bei einem anderen Registr
 4. Wählen Sie bei Bedarf zuerst den Modus "Test"; es wird nichts ausgeführt, nur in das WHMCS-Aktivitätsprotokoll geschrieben.
 5. Stellen Sie den Modus auf "On" und speichern Sie.
 
-Danach hebt der WHMCS-Cron beim alten Registrar die Sperre auf und schaltet den Datenschutz aus, holt den Transfercode, startet den Transfer und verfolgt ihn bis zum Abschluss.
-
 - Domainnamen, die **die Kriterien nicht erfüllen**, werden wie gewohnt beim alten Registrar verlängert; der Grund steht in der Liste. `.tr`-Endungen, mehrjährige Verlängerungen und Registrierungen, die jünger als 60 Tage sind, werden nicht umgezogen.
 - **Bei einem Problem** wird der Domainname nicht automatisch verlängert, sondern wartet auf Ihre Entscheidung. In der Liste können Sie den Umzug erneut versuchen, beim alten Registrar verlängern oder den Eintrag schließen. Prüfen Sie wartende Domainnamen vor dem Ablaufdatum.
 
 > ⚠️ Der WHMCS-Cron muss laufen. Die Transfergebühr wird von Ihrem Domain Name API-Guthaben abgebucht.
+
+#### Wie funktioniert der Transfer?
+
+1. **Der Kunde bezahlt die Verlängerung.** Das Addon greift ein, an den alten Registrar wird **keine** Verlängerung gesendet. Der Domainname kommt in die Warteschlange, sein Ablaufdatum ändert sich nicht.
+2. **Vorbereitung beim alten Registrar.** Wenn der WHMCS-Cron läuft, wird die Transfersperre aufgehoben, der Datenschutz (falls aktiv) ausgeschaltet und der Transfercode (EPP) angefordert.
+3. **Der Transfer startet.** Ist der Code gültig, wird der Transfer bei Domain Name API gestartet. In WHMCS wird der Registrar zu `domainnameapi` und der Status zu `Pending Transfer`.
+4. **Der Transfer wird verfolgt.** Der Status wird etwa alle 6 Stunden geprüft. Wegen der Freigabefrist des alten Registrars kann der Transfer einige Tage dauern.
+5. **Der Transfer ist abgeschlossen.** Der Status wird `Active`, das Ablaufdatum wird von Domain Name API übernommen (um 1 Jahr verlängert), Sperre und zuvor aktiver Datenschutz werden wieder eingeschaltet.
+
+**Beispiel:**
+
+| Phase | Registrar | Ablaufdatum |
+|---|---|---|
+| Vor der Bezahlung | alter Registrar | 07.01.2027 |
+| Bezahlt, in der Warteschlange | alter Registrar | 07.01.2027 |
+| Transfer läuft | domainnameapi | 07.01.2027 |
+| Abgeschlossen | domainnameapi | **07.01.2028** |
+
+- **Wenn der Transfercode nicht abrufbar** oder ungültig ist, können Sie ihn in der Liste selbst eingeben.
+- **Wenn der Transfer nicht startet oder abgebrochen wird**, kehrt der Domainname in WHMCS zum alten Registrar zurück, wird wieder gesperrt, Sie werden benachrichtigt und er wartet auf Ihre Entscheidung.
+- Domainnamen mit den eigenen Nameservern des alten Registrars werden nicht umgezogen, um Ausfälle zu vermeiden; sie bleiben Ihrer Entscheidung überlassen. Das Addon erkennt sie nur dann selbst, wenn sie den Modulnamen enthalten; tragen Sie andere in die Einstellung "Do not move domains whose nameserver contains" ein.
 
 ### Kontobewegungen
 
