@@ -300,6 +300,10 @@ class migration
             $this->save($row, ['status' => 'failed', 'message' => 'The domain was deleted from WHMCS.']);
             return;
         }
+        // WHMCS added the year when the hook reported success, but nothing is renewed yet.
+        if (in_array($row->status, self::DECIDABLE, true)) {
+            Capsule::table('tbldomains')->where('id', $row->domain_id)->update(['expirydate' => $row->old_expiry]);
+        }
         if ($row->status === 'renewing') {
             $this->renewAtOldRegistrar($row);
         } elseif ($row->status === 'transferring') {
@@ -522,7 +526,13 @@ class migration
     /** The admin took care of the domain by hand. */
     public function close($id)
     {
-        return $this->decide($id, self::DECIDABLE, ['status' => 'closed', 'code' => null, 'message' => 'Closed by an admin.']);
+        $row    = Capsule::table(self::TABLE)->where('id', (int) $id)->first();
+        $closed = $this->decide($id, self::DECIDABLE, ['status' => 'closed', 'code' => null, 'message' => 'Closed by an admin.']);
+        if ($closed && $row->message === null) {
+            // The cron has not seen it yet: take back the year WHMCS added.
+            Capsule::table('tbldomains')->where('id', $row->domain_id)->update(['expirydate' => $row->old_expiry]);
+        }
+        return $closed;
     }
 
     /** Refused while the cron works on the domain; its result would overwrite the decision. */
@@ -542,7 +552,7 @@ class migration
     private function restoreRegistrar($row)
     {
         Capsule::table('tbldomains')->where('id', $row->domain_id)
-            ->update(['registrar' => $row->old_registrar, 'status' => 'Active']);
+            ->update(['registrar' => $row->old_registrar, 'status' => 'Active', 'expirydate' => $row->old_expiry]);
     }
 
     /** Lock, and ID protection if the customer had it, at the current registrar. */
