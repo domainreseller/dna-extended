@@ -170,20 +170,57 @@ class migration
             return null;
         }
 
-        Capsule::table(self::TABLE)->insert([
-            'domain_id'     => $domain->id,
-            'domain'        => $domain->domain,
-            'old_registrar' => $domain->registrar,
-            'old_expiry'    => $domain->expirydate,
-            'had_privacy'   => $domain->idprotection ? 1 : 0,
-            'status'        => 'queued',
-            'next_try'      => date('Y-m-d H:i:s'),
-            'created_at'    => date('Y-m-d H:i:s'),
-            'updated_at'    => date('Y-m-d H:i:s'),
-        ]);
-        logActivity('DNA Extended: ' . $domain->domain . ' was queued to move from ' . $domain->registrar . ' to Domain Name API.', $domain->userid);
+        try {
+            Capsule::table(self::TABLE)->insert([
+                'domain_id'     => $domain->id,
+                'domain'        => $domain->domain,
+                'old_registrar' => $domain->registrar,
+                'old_expiry'    => $domain->expirydate,
+                'had_privacy'   => $domain->idprotection ? 1 : 0,
+                'status'        => 'queued',
+                'next_try'      => date('Y-m-d H:i:s'),
+                'created_at'    => date('Y-m-d H:i:s'),
+                'updated_at'    => date('Y-m-d H:i:s'),
+            ]);
+        } catch (\Throwable $e) {
+            // Never fall through to a renewal at the old registrar.
+            logActivity('DNA Extended: ' . $domain->domain . ' could not be queued: ' . $e->getMessage(), $domain->userid);
+            return ['abortWithError' => 'The domain could not be queued to move to Domain Name API. It was not renewed.'];
+        }
+        logActivity('DNA Extended: ' . $domain->domain . ' was queued to move to Domain Name API. No renewal was sent to ' . $domain->registrar . '.', $domain->userid);
 
         return ['abortWithSuccess' => true];
+    }
+
+    /**
+     * AfterRegistrar* hooks: they only run when a registrar module was really called,
+     * so the activity log shows what was sent for a domain and what was not.
+     */
+    public function logCall($function, array $vars)
+    {
+        $domain = Capsule::table('tbldomains')->where('id', (int) ($vars['params']['domainid'] ?? 0))->first();
+        if (!$domain || !Capsule::schema()->hasTable(self::TABLE)) {
+            return;
+        }
+        $renewal = $function === 'RenewDomain' && $this->settings()['mode'] !== 'off'
+            && in_array(strtolower((string) $domain->registrar), $this->settings()['registrars'], true);
+        if (!$renewal && !Capsule::table(self::TABLE)->where('domain_id', $domain->id)->whereIn('status', self::OPEN)->exists()) {
+            return;
+        }
+        // The answer can hold the transfer code, so only its error is written.
+        $results = $vars['results'] ?? null;
+        $error   = is_array($results) ? self::error($results) : '';
+        $detail  = '';
+        if ($function === 'SaveRegistrarLock') {
+            $detail = ' (' . ($vars['params']['lockenabled'] ?? '') . ')';
+        } elseif ($function === 'IDProtectToggle') {
+            $detail = empty($vars['params']['protectenable']) ? ' (off)' : ' (on)';
+        }
+        if (empty($vars['functionExists'])) {
+            $error = 'not supported by the module';
+        }
+        logActivity('DNA Extended: ' . $domain->domain . ': ' . $domain->registrar . ' > ' . $function . $detail . ': '
+            . ($error === '' ? 'OK' : mb_substr($error, 0, 300)), $domain->userid);
     }
 
     /** Shows on the page why a domain of a selected registrar was not moved. */
