@@ -103,10 +103,11 @@
                             {/foreach}
                             </tbody>
                         </table>
-                        {if $activity_page > 0 or $activity_more}
+                        {if $activity_page > 0 or $activity_pages > 1}
                             <div class="text-right" style="margin: 10px">
                                 <a href="javascript:void(0)" class="btn btn-default btn-sm" {if $activity_page > 0}onclick="drawlayout('balance', { page: {$activity_page - 1} })"{else}disabled{/if}>{$_lang.activity_newer}</a>
-                                <a href="javascript:void(0)" class="btn btn-default btn-sm" {if $activity_more}onclick="drawlayout('balance', { page: {$activity_page + 1} })"{else}disabled{/if}>{$_lang.activity_older}</a>
+                                <span style="margin: 0 8px">{$activity_page + 1} / {$activity_pages}</span>
+                                <a href="javascript:void(0)" class="btn btn-default btn-sm" {if $activity_page + 1 < $activity_pages}onclick="drawlayout('balance', { page: {$activity_page + 1} })"{else}disabled{/if}>{$_lang.activity_older}</a>
                             </div>
                         {/if}
                     </div>
