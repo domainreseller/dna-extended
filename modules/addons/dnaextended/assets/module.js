@@ -47,6 +47,10 @@ function drawlayout(layout, parameters,conainer='modulebody',viewtype='html') {
     const containerSelector = `#${conainer}`;
     $(containerSelector).html(loadinghtml);
 
+    if (conainer === 'modulebody') {
+        checkStatus();
+    }
+
     $.post(generateUrl(layout, viewtype), parameters, data => {
         $(containerSelector).html(data);
 
@@ -58,8 +62,55 @@ function drawlayout(layout, parameters,conainer='modulebody',viewtype='html') {
         }
 
         $(document).trigger(`event.${layout}`);
+    }).fail(xhr => {
+        $(containerSelector).html($('<div class="alert alert-danger"></div>').text(`${window._lang.band_page_failed} (HTTP ${xhr.status})`));
     });
 
+}
+
+let statusCheck = 0;
+
+// Asks the server for problems (Domain Name API not reachable, moves waiting) and shows them above the page.
+function checkStatus() {
+    const check = ++statusCheck;
+
+    $.ajax({url: generateUrl('status'), method: 'POST', dataType: 'json'}).done(answer => {
+        if (check === statusCheck) {
+            showBand(answer.problems || []);
+        }
+    }).fail(xhr => {
+        if (check === statusCheck) {
+            showBand([{level: 'danger', title: window._lang.something_went_wrong, text: `HTTP ${xhr.status}`}]);
+        }
+    });
+}
+
+function showBand(problems) {
+    const band = $('#dna-band').empty();
+
+    problems.forEach(problem => {
+        const row = $('<div class="alert" role="alert"></div>').addClass(problem.level === 'warning' ? 'alert-warning' : 'alert-danger');
+        row.append($('<strong></strong>').text(problem.title));
+        if (problem.text) {
+            row.append(document.createTextNode(` - ${problem.text}`));
+        }
+        if (problem.hint) {
+            row.append($('<div></div>').text(problem.hint));
+        }
+        const link = $('<a href="#" class="alert-link"></a>').text(problem.target ? window._lang.band_open : window._lang.band_check_again);
+        link.click(event => {
+            event.preventDefault();
+            if (problem.target) {
+                $('ul.moduletopbarnav li').removeClass('active');
+                $(`.moduleurl[data-target="${problem.target}"]`).parent('li').addClass('active');
+                drawlayout(problem.target, {});
+            } else {
+                link.text(window._lang.loading);
+                checkStatus();
+            }
+        });
+        band.append(row.append($('<div></div>').append(link)));
+    });
 }
 
 function generateUrl(controller,viewtype='json',extraparams={}){

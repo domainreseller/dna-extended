@@ -44,6 +44,9 @@
 </nav>
 
 
+<!-- problems, filled by checkStatus() -->
+<div id="dna-band"></div>
+
 <!-- ajax content -->
 <div id="modulebody"></div>
 <!-- //ajax content -->
@@ -78,6 +81,9 @@
   window._lang = {
     mig_confirm_live : '{$_lang.mig_confirm_live|escape:'javascript'}',
     mig_confirm_close : '{$_lang.mig_confirm_close|escape:'javascript'}',
+    band_check_again : '{$_lang.band_check_again|escape:'javascript'}',
+    band_open : '{$_lang.band_open|escape:'javascript'}',
+    band_page_failed : '{$_lang.band_page_failed|escape:'javascript'}',
     something_went_wrong : '{$_lang.something_went_wrong|escape:'javascript'}',
     warning_assigned_to_domain : '{$_lang.warning_assigned_to_domain}',
     warning_assigned_to_domainnameapi : '{$_lang.warning_assigned_to_domainnameapi}',
@@ -124,5 +130,5 @@
 
 <link href="../modules/addons/{$smarty.get.module}/assets/bootstrap.theme.css?v={$version}" rel="stylesheet">
 <link href="../modules/addons/{$smarty.get.module}/assets/module.css?v={$version}3" rel="stylesheet">
-<script src="../modules/addons/{$smarty.get.module}/assets/module.js?v={$version}55"></script>
+<script src="../modules/addons/{$smarty.get.module}/assets/module.js?v={$version}56"></script>
 

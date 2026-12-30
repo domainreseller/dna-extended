@@ -80,7 +80,7 @@ class module {
         }
 
 
-        $a = new DNA($settings['API_UserName'], $settings['API_Password']);
+        $a = new DNA($settings['API_UserName'], $settings['API_Password'], $settings['API_TestMode'] ?? false);
         if (method_exists($a, 'setClientInfo')) { $a->setClientInfo('dnaextended', function_exists('dnaextended_config') ? (string) (dnaextended_config()['version'] ?? '') : ''); }
 
         $query = [
@@ -138,6 +138,43 @@ class module {
 
         return $result;
 
+    }
+
+    /**
+     * Why Domain Name API cannot be used right now, or null when it answers.
+     * type: config, ip, credentials, network or other.
+     */
+    public function connectionProblem(array $settings)
+    {
+        if (trim((string) ($settings['API_UserName'] ?? '')) === '' || trim((string) ($settings['API_Password'] ?? '')) === '') {
+            return ['type' => 'config', 'message' => ''];
+        }
+
+        try {
+            $a = new DNA($settings['API_UserName'], $settings['API_Password'], $settings['API_TestMode'] ?? false);
+            if (method_exists($a, 'setClientInfo')) { $a->setClientInfo('dnaextended', function_exists('dnaextended_config') ? (string) (dnaextended_config()['version'] ?? '') : ''); }
+            $answer = $a->GetResellerDetails();
+        } catch (\Throwable $e) {
+            $answer = ['error' => ['Message' => $e->getMessage()]];
+        }
+
+        if (($answer['result'] ?? '') === 'OK') {
+            return null;
+        }
+
+        $code    = (string) ($answer['error']['Code'] ?? '');
+        $message = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($answer['error']['Message'] ?? ''))));
+        $type    = 'other';
+        if (stripos($message, 'whitelist') !== false) {
+            $type = 'ip';
+        } elseif (preg_match('/^Curl error|^Could not reach/i', $message)) {
+            $type = 'network';
+        } elseif (in_array($code, ['API_301', 'API_302', 'API_401', 'API_403'], true)) {
+            $type = 'credentials';
+        }
+
+        $message = preg_replace('/^(.{300}).+$/u', '$1...', $message);
+        return ['type' => $type, 'message' => trim($message . ($code !== '' ? " ({$code})" : ''))];
     }
 
     #region Util

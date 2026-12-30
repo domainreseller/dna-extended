@@ -101,3 +101,15 @@ $_ADDONLANG['mig_confirm_close']             = "The domain will be neither moved
 $_ADDONLANG['mig_st_problem']                = "Problem, your decision is needed";
 $_ADDONLANG['mig_st_skipped']                = "Not within the criteria, not moved";
 $_ADDONLANG['mig_st_closed']                 = "Closed by hand";
+
+$_ADDONLANG['band_connection']                 = "Cannot connect to Domain Name API";
+$_ADDONLANG['band_check_again']                = "Check again";
+$_ADDONLANG['band_open']                       = "Open";
+$_ADDONLANG['band_page_failed']                = "The page could not be loaded.";
+$_ADDONLANG['band_no_balance']                 = "The account details could not be read from Domain Name API.";
+$_ADDONLANG['band_moves_waiting']              = "%d domain(s) are waiting for your decision.";
+$_ADDONLANG['band_hint_config']                = "Enter the Reseller ID and the API Key in the Domain Name API registrar module settings.";
+$_ADDONLANG['band_hint_ip']                    = "Add the IP address of this server to the allowed IP list in your Domain Name API reseller panel.";
+$_ADDONLANG['band_hint_credentials']           = "Check the Reseller ID, the API Key and the test mode in the Domain Name API registrar module settings.";
+$_ADDONLANG['band_hint_network']               = "This server cannot reach Domain Name API. Check the firewall, DNS and outgoing connections, or try again later.";
+$_ADDONLANG['band_hint_other']                 = "If this continues, send this message to Domain Name API support.";
