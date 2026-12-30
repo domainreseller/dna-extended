@@ -92,9 +92,15 @@ class module {
 
         $list = $a->GetList($query);
         $result['query'] = $query;
-        $result['domaincount'] = count($list['data']['Domains']);
+        $result['domaincount'] = count($list['data']['Domains'] ?? []);
         $result['apiresp'] = $list['result'];
+        $result['message'] = $list['result'] === 'OK' ? '' : self::errorText($list);
 
+        // Shown in the band above the pages until the next successful sync.
+        $this->setSetting('DNADomainSyncError', $result['message']);
+        if ($list['result'] !== 'OK') {
+            return $result;
+        }
 
         if ($list['TotalCount'] > $page_limit) {
             if (count($list['data']['Domains']) != 0 && $list['TotalCount'] > 0) {
@@ -163,7 +169,7 @@ class module {
         }
 
         $code    = (string) ($answer['error']['Code'] ?? '');
-        $message = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($answer['error']['Message'] ?? ''))));
+        $message = self::errorText($answer);
         $type    = 'other';
         if (stripos($message, 'whitelist') !== false) {
             $type = 'ip';
@@ -173,8 +179,17 @@ class module {
             $type = 'credentials';
         }
 
+        return ['type' => $type, 'message' => $message];
+    }
+
+    /** One line for the admin: the API's message, shortened, and its code. */
+    public static function errorText($answer)
+    {
+        $code    = (string) ($answer['error']['Code'] ?? '');
+        $message = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($answer['error']['Message'] ?? ''))));
         $message = preg_replace('/^(.{300}).+$/u', '$1...', $message);
-        return ['type' => $type, 'message' => trim($message . ($code !== '' ? " ({$code})" : ''))];
+        $message = trim($message . ($code !== '' ? " ({$code})" : ''));
+        return $message !== '' ? $message : 'Unknown error';
     }
 
     #region Util

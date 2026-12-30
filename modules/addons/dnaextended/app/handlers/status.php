@@ -36,3 +36,24 @@ if (Capsule::schema()->hasTable(\DNA_Extended\migration::TABLE)) {
         ];
     }
 }
+
+// The domain list is a local copy: say so when it could not be refreshed or nothing refreshes it.
+if ($problem === null) {
+    $last = Capsule::table('tblconfiguration')->where('setting', 'DNADomainSyncLastPage')->value('updated_at');
+    $text = $hint = '';
+    if (!empty($dnasettings['DNADomainSyncError'])) {
+        $text = sprintf($lang['band_sync_failed'], $dnasettings['DNADomainSyncError']);
+    } elseif (empty($last) || strtotime($last) < strtotime('-2 days')) {
+        $text = sprintf($lang['band_sync_old'], $last ?: '-');
+        $hint = $lang['band_hint_sync'];
+    }
+    if ($text !== '') {
+        $controlleroutput['problems'][] = [
+            'level'  => 'warning',
+            'title'  => $lang['nav_domains'],
+            'text'   => $text,
+            'hint'   => $hint,
+            'target' => 'settings',
+        ];
+    }
+}
