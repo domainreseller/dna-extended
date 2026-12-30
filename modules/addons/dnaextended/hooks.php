@@ -32,3 +32,17 @@ add_hook('AfterCronJob', 1, function () {
         logActivity('DNA Extended: ' . $e->getMessage());
     }
 });
+
+foreach (['SaveRegistrarLock', 'IDProtectToggle', 'GetEPPCode', 'RenewDomain', 'TransferDomain'] as $function) {
+    // Depending on the caller WHMCS adds "Failed" to the name when the call did not work.
+    foreach (['', 'Failed'] as $suffix) {
+        add_hook('AfterRegistrar' . $function . $suffix, 1, function ($vars) use ($function) {
+            require_once __DIR__ . '/app/migration.php';
+            try {
+                (new \DNA_Extended\migration())->logCall($function, (array) $vars);
+            } catch (\Throwable $e) {
+                logActivity('DNA Extended: ' . $e->getMessage());
+            }
+        });
+    }
+}
