@@ -23,6 +23,9 @@ Deze module stelt u in staat om al uw domeinnamen in WHMCS te beheren met behulp
 * Bulk-NS-wijzigingen
 * Bulk-privacy- en domeinvergrendeling bewerken
 * Bulk-annulering of bevestiging van inkomende en uitgaande transfers
+* Betaalde verlengingen automatisch van andere registrars naar Domain Name API verhuizen
+* Saldomutaties bekijken
+* Verbindings- en synchronisatieproblemen bovenaan de pagina tonen
 
 ## 📦 Download — gebruik altijd de Releases!
 
@@ -34,7 +37,7 @@ Vereisten
 ---------
 
 * WHMCS 7.0 of hoger
-* PHP 7.2 of hoger (met actieve Curl-extensie)
+* PHP 7.4 of hoger (met actieve Curl-extensie)
 * Geactiveerde en geconfigureerde domainnameapi-registrarmodule
 
 Installatie
@@ -104,3 +107,28 @@ Gebruik
 
 - Selecteer de domeinnamen waarvoor u inkomende en uitgaande transfers wilt bevestigen of annuleren.
 - Bevestig de actie.
+
+### Domeinnamen bij verlenging naar Domain Name API verhuizen
+
+Als een klant de verlenging betaalt van een domeinnaam bij een andere registrar, verlengt de addon die daar niet maar verhuist hem naar Domain Name API. De verhuizing verlengt de domeinnaam met 1 jaar, dus de klant betaalt één verlenging. De functie staat standaard **uit**.
+
+1. Open het tabblad "Domain Move".
+2. Vul de namen in van de registrarmodules waarvan verhuisd moet worden, gescheiden door komma's.
+3. Vul in hoeveel dagen er minimaal tot de vervaldatum over moeten zijn (standaard 15, 0 mag ook) en de extensies.
+4. Kies desgewenst eerst de modus "Test"; er wordt niets uitgevoerd, alleen in het activiteitenlogboek van WHMCS geschreven.
+5. Zet de modus op "On" en sla op.
+
+Daarna haalt de WHMCS-cron bij de oude registrar de vergrendeling weg en schakelt privacy uit, vraagt de verhuiscode op, start de verhuizing en volgt die tot ze klaar is.
+
+- Domeinnamen die **niet aan de criteria voldoen**, worden gewoon bij de oude registrar verlengd; de reden staat in de lijst. `.tr`-extensies, verlengingen voor meerdere jaren en registraties jonger dan 60 dagen worden niet verhuisd.
+- **Bij een probleem** wordt de domeinnaam niet vanzelf verlengd, maar wacht hij op uw beslissing. In de lijst kunt u de verhuizing opnieuw proberen, bij de oude registrar verlengen of de regel sluiten. Controleer wachtende domeinnamen vóór de vervaldatum.
+
+> ⚠️ De WHMCS-cron moet draaien. De verhuiskosten worden van uw Domain Name API-saldo afgeschreven.
+
+### Saldomutaties
+
+- Het tabblad voor saldo en betalingen toont uw saldo en de laatste mutaties, 10 per pagina.
+
+### Probleembalk
+
+- Als Domain Name API onbereikbaar is, uw IP-adres niet is toegestaan, de domeinlijst niet kan worden vernieuwd of een verhuizing op uw beslissing wacht, staan bovenaan de pagina de reden en wat u moet doen.

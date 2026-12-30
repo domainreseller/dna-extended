@@ -23,6 +23,9 @@ ile aşağıdaki özellikleri elde edebilirsiniz:
 * Toplu NS değişiklikleri yapma
 * Toplu Gizlilik ve Domain kilidi düzenleme
 * Toplu Olarak Gelen ve giden transferleri iptal yada onaylama
+* Yenilemesi ödenen alan adlarını başka firmalardan Domain Name API'ye otomatik taşıma
+* Bakiye hareketlerini görüntüleme
+* Bağlantı ve senkronizasyon sorunlarını sayfanın üstünde gösterme
 
 ## 📦 İndirme — her zaman Releases kullanın!
 
@@ -34,7 +37,7 @@ Gereksinimler
 -------------
 
 * WHMCS 7.0 veya üzeri
-* PHP 7.2 veya üzeri (Curl eklentisi etkin olmalıdır)
+* PHP 7.4 veya üzeri (Curl eklentisi etkin olmalıdır)
 * Aktifleştirilmiş ve konfigure edilmiş domainnameapi Registrar modülü.
 
 Kurulum
@@ -110,3 +113,27 @@ Kullanım
 - Gelen ve Giden transferleri iptal yada onaylamak istediğiniz alan adlarını seçin.
 - İşlemi onaylayın.
 
+### Alan adlarını yenilemede Domain Name API'ye taşıma
+
+Müşteri, başka bir firmadaki alan adının yenilemesini ödediğinde eklenti alan adını orada yenilemez, Domain Name API'ye transfer eder. Transfer, alan adının süresini 1 yıl uzatır; böylece müşteri tek yenileme öder. Özellik **kapalı** gelir.
+
+1. "Domain Taşıma" sekmesini açın.
+2. Taşınacak registrar modüllerinin adlarını virgülle ayırarak yazın.
+3. Bitişe en az kaç gün kaldığında taşınacağını (varsayılan 15, 0 olabilir) ve uzantıları girin.
+4. İsterseniz önce "Test" modunu seçin; hiçbir işlem yapılmaz, yalnızca WHMCS aktivite günlüğüne yazılır.
+5. Modu "Açık" yapıp kaydedin.
+
+Bundan sonra WHMCS cron'u sırayla şunları yapar: eski firmada kilidi açar ve gizliliği kapatır, transfer kodunu alır, transferi başlatır ve tamamlanana kadar izler.
+
+- **Kriterlere uymayan** alan adları eski firmada her zamanki gibi yenilenir ve sebebi listede yazar. `.tr` uzantıları, çok yıllık yenilemeler ve 60 günden yeni kayıtlar taşınmaz.
+- **Sorun çıkarsa** alan adı kendiliğinden yenilenmez, kararınızı bekler. Listeden taşımayı tekrar deneyebilir, eski firmada yenileyebilir ya da kaydı kapatabilirsiniz. Bekleyen alan adlarını bitiş tarihinden önce kontrol edin.
+
+> ⚠️ WHMCS cron'unun çalışıyor olması gerekir. Transfer ücreti Domain Name API bakiyenizden düşer.
+
+### Bakiye hareketleri
+
+- "Bakiye ve Ödemeler" sekmesinde bakiyenizi ve son hareketleri 10'arlı sayfalar halinde görürsünüz.
+
+### Sorun bandı
+
+- Domain Name API'ye ulaşılamıyorsa, IP adresiniz izinli değilse, alan adı listesi yenilenemiyorsa ya da kararınızı bekleyen bir taşıma varsa sayfanın üstünde sebebi ve yapılması gereken yazar.

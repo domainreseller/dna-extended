@@ -21,6 +21,9 @@ This module allows you to manage all your domain names on WHMCS using the `domai
 * Bulk NS changes
 * Bulk Privacy and Domain lock editing
 * Bulk cancellation or approval of incoming and outgoing transfers
+* Automatic move of paid renewals from other registrars to Domain Name API
+* Balance activity
+* Connection and synchronization problems shown at the top of the page
 
 ## 📦 Download — always use Releases!
 
@@ -32,7 +35,7 @@ Requirements
 ------------
 
 * WHMCS 7.0 or above
-* PHP 7.2 or above (with enabled Curl extension)
+* PHP 7.4 or above (with enabled Curl extension)
 * Activated and configured `domainnameapi` Registrar module.
 
 Installation
@@ -102,3 +105,28 @@ Usage
 
 - Select the domain names for which you want to cancel or approve incoming and outgoing transfers.
 - Confirm the operation.
+
+### Move domain names to Domain Name API at renewal
+
+When a customer pays the renewal of a domain name held at another registrar, the addon does not renew it there but transfers it to Domain Name API. The transfer extends the domain name by 1 year, so the customer pays for a single renewal. The feature is **off** by default.
+
+1. Open the "Domain Move" tab.
+2. Enter the names of the registrar modules to move from, separated by commas.
+3. Enter how many days must be left until expiry (15 by default, 0 is allowed) and the extensions.
+4. If you like, choose the "Test" mode first; nothing is done, it only writes to the WHMCS activity log.
+5. Set the mode to "On" and save.
+
+From then on the WHMCS cron unlocks the domain name and turns off privacy at the old registrar, gets the transfer code, starts the transfer and follows it until it is complete.
+
+- Domain names that **do not meet the criteria** are renewed at the old registrar as usual, and the reason is listed. `.tr` extensions, multi-year renewals and registrations newer than 60 days are not moved.
+- **If there is a problem**, the domain name is not renewed on its own but waits for your decision. From the list you can try the move again, renew at the old registrar or close the record. Check the waiting domain names before they expire.
+
+> ⚠️ The WHMCS cron must be running. The transfer fee is charged to your Domain Name API balance.
+
+### Balance activity
+
+- The "Balance & Payments" tab shows your balance and the latest movements, 10 per page.
+
+### Problem band
+
+- If Domain Name API cannot be reached, your IP address is not allowed, the domain list cannot be refreshed or a move is waiting for your decision, the top of the page shows the reason and what to do.
