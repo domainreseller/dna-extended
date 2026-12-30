@@ -25,7 +25,7 @@ $(document).ready(() => {
     }
 
     modules.forEach(module => {
-        $('body').append(`<script src="../modules/addons/${modulename}/assets/module.${module}.js?v=${vvv}2"></script>`);
+        $('body').append(`<script src="../modules/addons/${modulename}/assets/module.${module}.js?v=${vvv}3"></script>`);
     });
 
 

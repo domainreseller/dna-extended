@@ -31,7 +31,7 @@
                         <td>
 
                             <div class="input-group" style="max-width: 300px;">
-                                <input id="DNArecordcount" name="DNArecordcount" class="form-control" placeholder="Sync Record count per check" type="number" min="100" max="1500" value="{$settings.DNArecordcount}">
+                                <input id="DNArecordcount" name="DNArecordcount" class="form-control" placeholder="Sync Record count per check" type="number" min="100" max="1500" value="{if $settings.DNArecordcount > 0}{$settings.DNArecordcount}{else}500{/if}">
                                 <span class="input-group-addon">{$_lang.records}</span>
                             </div>
 

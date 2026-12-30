@@ -83,11 +83,10 @@ class module {
         $a = new DNA($settings['API_UserName'], $settings['API_Password'], $settings['API_TestMode'] ?? false);
         if (method_exists($a, 'setClientInfo')) { $a->setClientInfo('dnaextended', function_exists('dnaextended_config') ? (string) (dnaextended_config()['version'] ?? '') : ''); }
 
+        // No sort order: the API answers 400 "incorrect sorting value" to Id.
         $query = [
-            'OrderColumn'    => 'Id',
-            'OrderDirection' => 'ASC',
-            'PageNumber'     => $_page,
-            'PageSize'       => $page_limit,
+            'PageNumber' => $_page,
+            'PageSize'   => $page_limit,
         ];
 
         $list = $a->GetList($query);
